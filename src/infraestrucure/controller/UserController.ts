@@ -102,6 +102,15 @@ export class UserController {
         }
     };
 
+    getActiveStudents = async (_req: Request, res: Response): Promise<Response> => {
+        try {
+            const students = await this.app.getActiveStudents();
+            return res.status(200).json(students);
+        } catch (error) {
+            return sendError(res, error);
+        }
+    };
+
     /**
      * Inactivación lógica (baja lógica vía DELETE sin borrado físico)
      */

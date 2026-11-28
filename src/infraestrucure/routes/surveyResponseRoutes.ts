@@ -28,6 +28,14 @@ router.post(
 // Consultar las encuestas respondidas por el usuario de la sesión
 router.get("/users/me/responses", authenticateToken, responseController.getMine);
 
+// Consultar el dashboard de un estudiante (Solo Admin)
+router.get(
+  "/students/:studentId/dashboard",
+  authenticateToken,
+  authorizeRole(ROLES.ADMIN),
+  responseController.getStudentDashboard
+);
+
 // Consultar todas las respuestas detalladas de una encuesta (Solo Admin)
 router.get(
   "/surveys/:surveyId/responses",

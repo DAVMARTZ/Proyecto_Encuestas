@@ -1,5 +1,5 @@
 import { SessionUser, User } from "../domain/User";
-import { UserPort } from "../domain/UserPort";
+import { StudentSummary, UserPort } from "../domain/UserPort";
 
 export class UserApplication {
   private port: UserPort;
@@ -55,6 +55,10 @@ export class UserApplication {
 
   async getAllUsers(includeInactive: boolean = false): Promise<User[]> {
     return await this.port.getAllUsers(includeInactive);
+  }
+
+  async getActiveStudents(): Promise<StudentSummary[]> {
+    return await this.port.getActiveStudents();
   }
 
   async updateUser(id: number, user: Partial<User>): Promise<boolean> {

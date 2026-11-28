@@ -1,4 +1,4 @@
-import { SentimentCount, StatisticsFilters, SurveyResponsePort, SurveyStatistics } from "../domain/SurveyResponsePort";
+import { SentimentCount, StatisticsFilters, StudentDashboard, SurveyResponsePort, SurveyStatistics } from "../domain/SurveyResponsePort";
 import { ResponseDetail, SurveyResponse } from "../domain/SurveyResponse";
 import { SurveyPort } from "../domain/SurveyPort";
 import { Survey, SURVEY_STATUS } from "../domain/Survey";
@@ -128,6 +128,68 @@ export class SurveyResponseApplication {
    */
   async getMyResponses(userId: number): Promise<SurveyResponse[]> {
     return await this.responsePort.getResponsesByUser(userId);
+  }
+
+  async getStudentDashboard(studentId: number): Promise<StudentDashboard | null> {
+    if (!Number.isInteger(studentId) || studentId <= 0) {
+      throw new Error("El ID de la persona debe ser un entero positivo.");
+    }
+
+    const student = await this.responsePort.getActiveStudentById(studentId);
+    if (!student) {
+      return null;
+    }
+
+    const [responses, surveys] = await Promise.all([
+      this.responsePort.getResponsesByUser(studentId),
+      this.surveyPort.findAll(true),
+    ]);
+
+    const answeredSurveys = responses.map((response) => {
+      if (!response.surveyTitle || !response.submittedAt) {
+        throw new Error("No se pudieron cargar los datos completos de una respuesta de la persona.");
+      }
+
+      const details = response.details.map((detail) => {
+        if (!detail.questionText) {
+          throw new Error("No se pudo cargar el texto de una pregunta respondida.");
+        }
+        const answer = detail.optionText ?? detail.responseText;
+        if (answer === undefined) {
+          throw new Error("No se pudo cargar el contenido de una respuesta.");
+        }
+
+        return {
+          questionId: detail.questionId,
+          questionText: detail.questionText,
+          answer,
+        };
+      });
+
+      return {
+        surveyId: response.surveyId,
+        surveyTitle: response.surveyTitle,
+        submittedAt: response.submittedAt,
+        details,
+      };
+    });
+
+    const answeredSurveyIds = new Set(responses.map((response) => response.surveyId));
+    const now = Date.now();
+    const pendingSurveys = surveys.flatMap((survey) => {
+      const surveyId = survey.surveyId;
+      const closeDate = survey.closeDate;
+      const isPublished = Number(survey.status) === SURVEY_STATUS.PUBLISHED;
+      const isOpen = !closeDate || new Date(closeDate).getTime() > now;
+
+      if (!surveyId || !isPublished || !isOpen || answeredSurveyIds.has(surveyId)) {
+        return [];
+      }
+
+      return [{ surveyId, title: survey.title, closeDate }];
+    });
+
+    return { student, answeredSurveys, pendingSurveys };
   }
 
   /**

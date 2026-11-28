@@ -1,5 +1,11 @@
 import { SessionUser, User } from "./User";
 
+export interface StudentSummary {
+    id: number;
+    name: string;
+    email: string;
+}
+
 export interface UserPort {
     createUser(user: Omit<User, "id">): Promise<number>;
     updateUser(id: number, user: Partial<User>): Promise<boolean>;
@@ -9,5 +15,6 @@ export interface UserPort {
     getUserById(id: number): Promise<User | null>;
     getUserByEmail(email: string): Promise<User | null>;
     getAllUsers(includeInactive?: boolean): Promise<User[]>;
+    getActiveStudents(): Promise<StudentSummary[]>;
     getSessionUserByFirebaseUid(firebaseUid: string): Promise<SessionUser | null>; // Datos mínimos para validar la sesión
 }

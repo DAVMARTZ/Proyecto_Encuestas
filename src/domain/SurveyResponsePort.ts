@@ -1,4 +1,5 @@
 import { SurveyResponse } from "./SurveyResponse";
+import type { StudentSummary } from "./UserPort";
 
 export interface StatisticsFilters {
   from?: Date;
@@ -31,13 +32,32 @@ export interface SurveyStatistics {
   }[];
 }
 
+export interface StudentDashboard {
+  student: StudentSummary;
+  answeredSurveys: {
+    surveyId: number;
+    surveyTitle: string;
+    submittedAt: Date;
+    details: {
+      questionId: number;
+      questionText: string;
+      answer: string;
+    }[];
+  }[];
+  pendingSurveys: {
+    surveyId: number;
+    title: string;
+    closeDate?: Date;
+  }[];
+}
+
 export interface SurveyResponsePort {
   saveResponse(response: SurveyResponse): Promise<number>;
   hasUserResponded(surveyId: number, userId: number): Promise<boolean>;
   getRespondedSurveyIds(userId: number): Promise<number[]>;
   countResponsesBySurvey(): Promise<Record<number, number>>;
+  getActiveStudentById(userId: number): Promise<StudentSummary | null>;
   getResponsesByUser(userId: number): Promise<SurveyResponse[]>;
   getResponsesBySurvey(surveyId: number): Promise<SurveyResponse[]>;
   getSurveyStatistics(surveyId: number, filters?: StatisticsFilters): Promise<SurveyStatistics>;
 }
-

@@ -1,6 +1,7 @@
 import { Between, LessThanOrEqual, MoreThanOrEqual, Repository } from "typeorm";
 import { StatisticsFilters, SurveyResponsePort, SurveyStatistics } from "../../domain/SurveyResponsePort";
 import { ROLES } from "../../domain/Role";
+import type { StudentSummary } from "../../domain/UserPort";
 import { SurveyResponse } from "../../domain/SurveyResponse";
 import { SurveyResponseEntity } from "../entities/SurveyResponseEntity";
 import { QuestionEntity } from "../entities/QuestionEntity";
@@ -46,6 +47,15 @@ export class SurveyResponseAdapter implements SurveyResponsePort {
       select: { surveyId: true },
     });
     return responses.map((response) => response.surveyId);
+  }
+
+  async getActiveStudentById(userId: number): Promise<StudentSummary | null> {
+    const student = await this.userRepo.findOne({
+      where: { userId, roleId: ROLES.STUDENT, status: 1 },
+      select: { userId: true, name: true, email: true },
+    });
+
+    return student ? { id: student.userId, name: student.name, email: student.email } : null;
   }
 
   async countResponsesBySurvey(): Promise<Record<number, number>> {

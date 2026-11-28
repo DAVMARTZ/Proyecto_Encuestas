@@ -1,6 +1,7 @@
 import { Repository } from "typeorm";
-import type { UserPort } from "../../domain/UserPort";
+import type { StudentSummary, UserPort } from "../../domain/UserPort";
 import type { SessionUser, User as UserDomain } from "../../domain/User";
+import { ROLES } from "../../domain/Role";
 import { User as UserEntity } from "../entities/User";
 import { RoleEntity } from "../entities/RoleEntity";
 import { AppDataSource } from "../config/data-base";
@@ -150,5 +151,15 @@ export class UserAdapter implements UserPort {
       order: { userId: 'ASC' }
     });
     return users.map((u) => this.toDomain(u));
+  }
+
+  async getActiveStudents(): Promise<StudentSummary[]> {
+    const students = await this.userRepository.find({
+      where: { roleId: ROLES.STUDENT, status: 1 },
+      select: { userId: true, name: true, email: true },
+      order: { name: 'ASC', userId: 'ASC' },
+    });
+
+    return students.map(({ userId, name, email }) => ({ id: userId, name, email }));
   }
 }

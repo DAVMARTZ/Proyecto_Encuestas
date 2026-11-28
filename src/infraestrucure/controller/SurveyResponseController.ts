@@ -79,6 +79,26 @@ export class SurveyResponseController {
     }
   };
 
+  getStudentDashboard = async (req: Request, res: Response): Promise<void> => {
+    const studentId = parseId(req.params.studentId);
+    if (studentId === null) {
+      res.status(400).json({ error: "ID de persona inválido. Debe ser un entero positivo." });
+      return;
+    }
+
+    try {
+      const dashboard = await this.responseApp.getStudentDashboard(studentId);
+      if (!dashboard) {
+        res.status(404).json({ error: "Persona no encontrada." });
+        return;
+      }
+
+      res.status(200).json(dashboard);
+    } catch (error) {
+      sendError(res, error);
+    }
+  };
+
   /**
    * Obtiene estadísticas agregadas de la encuesta (conteos de votos y respuestas abiertas).
    */

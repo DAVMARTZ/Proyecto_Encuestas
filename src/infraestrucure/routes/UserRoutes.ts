@@ -20,6 +20,9 @@ const userController = new UserController(userApp);
 // Listar todos los usuarios (Solo Admin)
 router.get("/users", authenticateToken, authorizeRole(ROLES.ADMIN), userController.getAllUsers);
 
+// Listar estudiantes activos (Solo Admin)
+router.get("/users/students", authenticateToken, authorizeRole(ROLES.ADMIN), userController.getActiveStudents);
+
 // Consultar usuario por email (Solo Admin)
 router.get("/users/email/:email", authenticateToken, authorizeRole(ROLES.ADMIN), userController.getUserByEmail);
 
