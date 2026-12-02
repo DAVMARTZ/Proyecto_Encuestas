@@ -1,0 +1,24 @@
+Suite de seguridad (npm run test:security)
+Fecha: 2026-12-01 23:19
+Entorno: API local en el puerto 3001, PostgreSQL temporal (base encuestas_prueba) y emulador de Firebase Auth
+
+
+--- A. Autenticacion
+
+--- B. Matriz de autorizacion
+
+--- C. Acceso a datos de otros
+
+--- D. Asignacion masiva
+
+--- E. Inyeccion y entradas hostiles
+
+--- F. Reglas de negocio
+
+--- G. Limites de recursos
+
+--- H. Fugas de informacion y cabeceras
+
+--- I. Limite de peticiones
+
+RESULTADO: 217 correctas, 0 fallidas de 217

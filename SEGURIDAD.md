@@ -37,14 +37,16 @@ Las pruebas usaron el servidor real, PostgreSQL temporal y el emulador oficial d
 | Categoría | Qué ataca |
 |---|---|
 | A. Autenticación | Tokens ausentes, basura, de otro proyecto, expirados o sin sujeto; esquemas incorrectos; usuario inactivo; apropiarse del correo del administrador |
-| B. Autorización | Matriz de 46 rutas: sin token y como estudiante |
+| B. Autorización | Matriz de las 48 rutas del API: sin token y como estudiante |
 | C. Acceso a datos de otros | Perfiles ajenos, borradores y encuestas inactivas |
 | D. Asignación masiva | Rol, estado, dueño, UID, correo y `__proto__` enviados en el cuerpo |
 | E. Inyección | SQL en rutas, consultas y cuerpo; objetos en lugar de textos; HTML; bytes nulos; prototipos |
-| F. Reglas de negocio | Responder borradores, doble respuesta, 6 envíos simultáneos, editar publicadas |
+| F. Reglas de negocio | Responder borradores, doble respuesta, 6 envíos simultáneos, editar publicadas, dashboard por estudiante |
 | G. Límites de recursos | Cuerpos, textos y listas enormes; JSON muy anidado |
 | H. Fugas de información | Trazas, mensajes de base de datos, cabeceras, CORS, datos internos |
 | I. Límite de peticiones | Ráfagas |
+
+**Actualización del 1 de diciembre de 2026:** la suite incluye ahora `GET /users/students` y `GET /students/:studentId/dashboard`: permisos, IDs hostiles, administrador e inactivos ocultos, contenido de respondidas y pendientes, y datos expuestos. Resultado: **217 de 217**, sobre una base y un emulador limpios.
 
 ---
 
@@ -186,7 +188,7 @@ La suite se niega a ejecutarse si la API o el emulador no son locales, o si el n
 
 | # | Acción |
 |---|---|
-| 5 | `environment.development.ts` está versionado, aunque el equipo definió que no debe subirse. La API key web no es una contraseña, pero conviene sacarlo: agrégalo a `encuestas-ue/.gitignore` y ejecuta `git rm --cached encuestas-ue/src/environment/environment.development.ts` |
+| 5 | Resuelto: `environment.development.ts` ya no está versionado y figura en `encuestas-ue/.gitignore`. Solo se versiona `environment.example.ts` |
 
 **Antes de publicar en producción**
 
