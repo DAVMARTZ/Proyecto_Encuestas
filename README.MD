@@ -522,7 +522,11 @@ El inicio de sesión y el registro se hacen en Firebase. El backend valida el to
 npm run dev      # Modo desarrollo con hot-reload (nodemon + tsx)
 npm run build    # Compila TypeScript → JavaScript en /dist
 npm run start    # Ejecuta la versión compilada desde /dist
+npm run test:api       # Colección de Postman con Newman (109 casos)
+npm run test:security  # Suite de seguridad (217 pruebas)
 ```
+
+Cómo prepararlas y sus resultados: `docs/Pruebas/`. La documentación del proyecto está organizada en `docs/`.
 
 ---
 

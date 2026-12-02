@@ -7,7 +7,8 @@
     "build": "tsc -p .",
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.js",
-    "test:security": "node pruebas/seguridad.js"
+    "test:security": "node pruebas/seguridad.js",
+    "test:api": "node pruebas/postman.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
@@ -24,6 +25,7 @@
     "@types/express": "^4.17.21",
     "@types/node": "^22.13.9",
     "@types/pg": "^8.11.11",
+    "newman": "^6.2.3",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2"
   }

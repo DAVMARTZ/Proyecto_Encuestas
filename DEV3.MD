@@ -411,6 +411,7 @@ sequenceDiagram
 | `GET` | `/users?includeInactive=true` | Bearer Token (ADMIN) | Lista todos los usuarios incluyendo inactivos. |
 | `GET` | `/users/:id` | Bearer Token (propio o ADMIN) | Obtiene un usuario por su ID. |
 | `GET` | `/users/email/:email` | Bearer Token (ADMIN) | Obtiene un usuario por correo electrónico. |
+| `GET` | `/users/students` | Bearer Token (ADMIN) | Lista los estudiantes activos, solo con `id`, `name` y `email`. |
 | `PUT` | `/users/:id` | Bearer Token (propio o ADMIN) | Actualiza nombre o foto del usuario. |
 | `PATCH` | `/users/:id/deactivate` | Bearer Token (ADMIN) | Inactivación lógica del usuario. |
 | `PATCH` | `/users/:id/activate` | Bearer Token (ADMIN) | Reactivación lógica del usuario. |
@@ -504,6 +505,7 @@ UPDATE users SET firebase_uid = 'UID_DE_LA_CUENTA_EN_FIREBASE' WHERE user_id = 1
 | `GET` | `/users/me/responses` | Bearer Token | Encuestas respondidas por el usuario de la sesión, con lo que contestó. |
 | `GET` | `/surveys/:surveyId/responses` | Bearer Token (ADMIN) | Lista todas las respuestas detalladas recibidas. |
 | `GET` | `/surveys/:surveyId/statistics` | Bearer Token (ADMIN) | Reporte consolidado: votos, comentarios, promedio, respuestas positivas (4 y 5), neutras (3) y negativas (1 y 2), y participación. Admite `?from=` y `?to=` en formato ISO. |
+| `GET` | `/students/:studentId/dashboard` | Bearer Token (ADMIN) | Dashboard de un estudiante activo: encuestas que respondió, con sus respuestas, y encuestas publicadas y vigentes que tiene pendientes. Responde `404` si la persona no existe, está inactiva o no es estudiante. |
 
 **Payload Ejemplo (`POST /surveys/1/responses`):**
 ```json
@@ -614,3 +616,6 @@ El proyecto incluye el archivo listo para importar en Postman:
 3. La carpeta 1 inicia sesión en Firebase. Sin ese paso, las demás rutas responden 401.
 4. Las preguntas y opciones solo se modifican en borrador, por eso la publicación está en la carpeta 7.
 5. Cada ejecución crea una encuesta nueva, ya que un usuario solo puede responder una vez cada encuesta.
+6. Cada módulo incluye casos de éxito y de error (401, 403, 400, 404 y 409). Las peticiones con → indican el código esperado.
+
+Para ejecutarla desde la consola con Newman: `npm run test:api`. Variables, entorno y catálogo de casos en `docs/Pruebas/Documentos/PRUEBAS.md`.
