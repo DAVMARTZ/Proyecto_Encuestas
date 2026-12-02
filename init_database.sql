@@ -96,6 +96,15 @@ CREATE TABLE IF NOT EXISTS response_details (
     CONSTRAINT chk_response_detail_content CHECK (response_text IS NOT NULL OR option_id IS NOT NULL)
 );
 
+-- 8. Tabla: cuotas IA asociadas a un ID interno, sin guardar mensajes ni respuestas
+CREATE TABLE IF NOT EXISTS chat_quota_usage (
+    scope_key VARCHAR(64) NOT NULL,
+    window_start TIMESTAMPTZ NOT NULL,
+    request_count INTEGER NOT NULL DEFAULT 0,
+    CONSTRAINT pk_chat_quota_usage PRIMARY KEY (scope_key, window_start),
+    CONSTRAINT chk_chat_quota_usage_count CHECK (request_count >= 0)
+);
+
 -- =============================================================================
 -- ÍNDICES PARA MEJORA DE RENDIMIENTO EN LLAVES FORÁNEAS Y ESTADOS
 -- =============================================================================

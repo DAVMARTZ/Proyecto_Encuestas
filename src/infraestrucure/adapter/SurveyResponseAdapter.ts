@@ -1,5 +1,10 @@
 import { Between, LessThanOrEqual, MoreThanOrEqual, Repository } from "typeorm";
-import { StatisticsFilters, SurveyResponsePort, SurveyStatistics } from "../../domain/SurveyResponsePort";
+import {
+  StatisticsFilters,
+  SurveyResponsePort,
+  SurveyStatistics,
+  SurveyWithActiveResponses,
+} from "../../domain/SurveyResponsePort";
 import { ROLES } from "../../domain/Role";
 import type { StudentSummary } from "../../domain/UserPort";
 import { SurveyResponse } from "../../domain/SurveyResponse";
@@ -7,6 +12,8 @@ import { SurveyResponseEntity } from "../entities/SurveyResponseEntity";
 import { QuestionEntity } from "../entities/QuestionEntity";
 import { User } from "../entities/User";
 import { AppDataSource } from "../config/data-base";
+
+const SUMMARY_SURVEY_LIMIT = 10;
 
 export class SurveyResponseAdapter implements SurveyResponsePort {
   private readonly repository: Repository<SurveyResponseEntity>;
@@ -131,6 +138,28 @@ export class SurveyResponseAdapter implements SurveyResponsePort {
     if (filters.from) return { submittedAt: MoreThanOrEqual(filters.from) };
     if (filters.to) return { submittedAt: LessThanOrEqual(filters.to) };
     return {};
+  }
+
+  async findSurveysWithActiveResponses(from: Date, to: Date): Promise<SurveyWithActiveResponses[]> {
+    const rows = await this.repository
+      .createQueryBuilder("response")
+      .innerJoin("response.survey", "survey")
+      .select("survey.surveyId", "surveyId")
+      .addSelect("survey.title", "title")
+      .where("response.status = :status", { status: 1 })
+      .andWhere("response.submittedAt >= :from", { from })
+      .andWhere("response.submittedAt <= :to", { to })
+      .groupBy("survey.surveyId")
+      .addGroupBy("survey.title")
+      .orderBy("MAX(response.submittedAt)", "DESC")
+      .addOrderBy("survey.surveyId", "ASC")
+      .limit(SUMMARY_SURVEY_LIMIT)
+      .getRawMany<{ surveyId: number | string; title: string }>();
+
+    return rows.map((row) => ({
+      surveyId: Number(row.surveyId),
+      title: row.title,
+    }));
   }
 
   async getSurveyStatistics(surveyId: number, filters: StatisticsFilters = {}): Promise<SurveyStatistics> {

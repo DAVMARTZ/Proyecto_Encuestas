@@ -194,7 +194,15 @@ erDiagram
         int question_id FK
         int option_id FK
     }
+
+    chat_quota_usage {
+        varchar scope_key PK
+        timestamptz window_start PK
+        int request_count
+    }
 ```
+
+`chat_quota_usage` guarda únicamente contadores por ventana, sin mensajes ni contenido de respuestas.
 
 ---
 
@@ -224,7 +232,9 @@ Proyecto_Encuestas/
     │   ├── ResponseOption.ts             # Modelo de Opción de Respuesta
     │   ├── ResponseOptionPort.ts         # Puerto de persistencia para Opciones
     │   ├── SurveyResponse.ts             # Modelos de Respuestas (Encabezado y Detalle)
-    │   └── SurveyResponsePort.ts         # Puerto de persistencia y métricas de Respuestas
+    │   ├── SurveyResponsePort.ts         # Puerto de persistencia y métricas de Respuestas
+    │   ├── LlmPort.ts                    # Puerto de generación de texto
+    │   └── ChatQuotaPort.ts              # Puerto de cuotas para el asistente
     │
     ├── application/                      # 🟡 CASOS DE USO (Lógica del Negocio)
     │   ├── RoleApplication.ts           # Reglas de negocio para roles
@@ -232,7 +242,11 @@ Proyecto_Encuestas/
     │   ├── SurveyApplication.ts         # Lógica de encuestas, publicación y filtros
     │   ├── QuestionApplication.ts       # Lógica de preguntas y validación de tipos
     │   ├── ResponseOptionApplication.ts # Lógica para opciones de selección
-    │   └── SurveyResponseApplication.ts # Procesamiento de respuestas y estadísticas
+    │   ├── SurveyResponseApplication.ts # Procesamiento de respuestas y estadísticas
+    │   └── chat/
+    │       ├── HelpChatApplication.ts    # Ayuda basada exclusivamente en guías
+    │       ├── SummaryApplication.ts     # Resumen de estadísticas por período
+    │       └── chatPrivacy.ts             # Sanitización de texto para el modelo
     │
     └── infraestrucure/                   # 🟢 INFRAESTRUCTURA (Conexión al exterior)
         ├── adapter/                      # Adaptadores TypeORM
@@ -241,7 +255,9 @@ Proyecto_Encuestas/
         │   ├── SurveyAdapter.ts          # Implementa SurveyPort (carga anidada)
         │   ├── QuestionAdapter.ts        # Implementa QuestionPort (cascade options)
         │   ├── ResponseOptionAdapter.ts  # Implementa ResponseOptionPort
-        │   └── SurveyResponseAdapter.ts  # Implementa SurveyResponsePort (agregaciones)
+        │   ├── SurveyResponseAdapter.ts  # Implementa SurveyResponsePort (agregaciones)
+        │   ├── GeminiAdapter.ts          # Implementa LlmPort con Gemini
+        │   └── ChatQuotaAdapter.ts       # Persiste cuotas compartidas en PostgreSQL
         ├── bootstrap/
         │   └── server.bootstrap.ts       # Configuración del servidor HTTP nativo
         ├── config/
@@ -253,7 +269,8 @@ Proyecto_Encuestas/
         │   ├── SurveyController.ts
         │   ├── QuestionController.ts
         │   ├── ResponseOptionController.ts
-        │   └── SurveyResponseController.ts
+        │   ├── SurveyResponseController.ts
+        │   └── ChatController.ts
         ├── entities/                     # Mapeo ORM TypeORM a tablas SQL
         │   ├── RoleEntity.ts
         │   ├── User.ts (UserEntity)
@@ -261,19 +278,23 @@ Proyecto_Encuestas/
         │   ├── QuestionEntity.ts
         │   ├── ResponseOptionEntity.ts
         │   ├── SurveyResponseEntity.ts
-        │   └── ResponseDetailEntity.ts
+        │   ├── ResponseDetailEntity.ts
+        │   └── ChatQuotaEntity.ts
         ├── routes/                       # Enrutadores Express
         │   ├── RoleRoutes.ts
         │   ├── UserRoutes.ts
         │   ├── SurveyRoutes.ts
         │   ├── QuestionRoutes.ts
         │   ├── ResponseOptionRoutes.ts
-        │   └── surveyResponseRoutes.ts
+        │   ├── surveyResponseRoutes.ts
+        │   └── ChatRoutes.ts
         ├── util/                         # Validadores y utilidades
         │   ├── email-validation.ts       # Validador de correo en params
         │   ├── imageCompressor.ts        # Compresión gzip / descompresión de foto
         │   ├── jwt-middleware.ts         # Re-export de autenticación
         │   ├── questionValidator.ts      # Esquemas Joi para preguntas y opciones
+        │   ├── chatGuideLoader.ts        # Carga acotada de guías desde disco
+        │   ├── chatValidator.ts          # Validación Joi del chat IA
         │   ├── role-validation.ts        # Esquemas Joi para roles
         │   ├── surveyResponseValidator.ts# Esquemas Joi para envío de respuestas
         │   ├── surveyValidator.ts        # Esquema Joi para crear encuesta
@@ -555,6 +576,35 @@ UPDATE users SET firebase_uid = 'UID_DE_LA_CUENTA_EN_FIREBASE' WHERE user_id = 1
 
 ---
 
+### 🤖 7. Asistente IA
+
+| Método | Endpoint | Acceso / Auth | Descripción |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/chat/help` | Bearer Token (cualquier rol autenticado) | Responde usando solo la guía correspondiente al rol autenticado. Acepta hasta cinco mensajes de 400 caracteres; descarta roles distintos de `user`/`assistant` y exige que el último rol aceptado sea `user`. |
+| `POST` | `/chat/summary` | Bearer Token (ADMIN) | Resume estadísticas agregadas de un período de hasta 31 días. `from` y `to` usan `YYYY-MM-DD` en zona horaria Bogotá; `to` es opcional y por defecto es igual a `from`; `focus` admite hasta 300 caracteres. |
+
+Ejemplo de solicitud de ayuda:
+```json
+{
+  "messages": [
+    { "role": "user", "content": "¿Cómo respondo una encuesta?" }
+  ]
+}
+```
+
+Ejemplo de solicitud de resumen:
+```json
+{
+  "from": "2025-03-08",
+  "to": "2025-03-10",
+  "focus": "Participación"
+}
+```
+
+El resumen devuelve `{ period, hasData, summary, surveys }`; `surveys` contiene las métricas calculadas por el backend. Si no hay respuestas activas, `hasData` es `false`, `summary` explica la ausencia de datos y `surveys` es `[]`. Las cuotas predeterminadas son 10 solicitudes por persona/minuto, 50 por persona/día y 200 globales/día UTC. Si se alcanza una cuota, responde `429` con `Retry-After`; si falta la clave del proveedor, responde `503`.
+
+---
+
 ### ⚠️ Formato de Errores
 
 Todos los errores responden JSON con la forma `{ "error": "mensaje" }`.
@@ -567,7 +617,8 @@ Todos los errores responden JSON con la forma `{ "error": "mensaje" }`.
 | `404` | El recurso o la ruta no existen. |
 | `409` | Duplicado: correo o rol ya registrado, orden de opción repetido o encuesta ya respondida. |
 | `413` | El cuerpo de la petición es demasiado grande. |
-| `429` | Demasiadas peticiones desde la misma IP. |
+| `429` | Límite general por IP o cuota del asistente; esta última incluye `Retry-After`. |
+| `503` | El asistente IA no está disponible o el proveedor no respondió. |
 | `500` | Error interno. El detalle solo queda en los logs del servidor. |
 
 ---
@@ -586,11 +637,20 @@ DB_NAME=proyecto_encuestas
 FIREBASE_PROJECT_ID=id_de_tu_proyecto
 FRONTEND_URL=http://localhost:4200
 RATE_LIMIT_MAX=600
+LLM_API_KEY=
+LLM_MODEL=gemini-3.5-flash-lite
+LLM_TIMEOUT_MS=20000
+LLM_MAX_OUTPUT_TOKENS=512
+SUPPORT_WHATSAPP_URL=
+CHAT_RATE_LIMIT_PER_MIN=10
+CHAT_DAILY_LIMIT=50
+CHAT_GLOBAL_DAILY_LIMIT=200
 ```
 
 ### Base de Datos
 * **Base nueva:** ejecuta `init_database.sql`, que no borra datos y se puede repetir, y enlaza al administrador con su UID de Firebase.
 * **Base creada con la versión anterior:** ejecuta una vez `ajuste_base_existente.sql` y luego `ajuste_firebase.sql`.
+* **Asistente IA en una base existente:** ejecuta `ajuste_chat_quota.sql` para crear la tabla de contadores. No almacena mensajes ni respuestas.
 
 ### 2. Ejecución del Servidor
 ```bash

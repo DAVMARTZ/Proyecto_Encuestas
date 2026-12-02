@@ -255,6 +255,14 @@ DB_NAME=nombre_de_tu_base_de_datos
 FIREBASE_PROJECT_ID=id_de_tu_proyecto
 FRONTEND_URL=http://localhost:4200
 RATE_LIMIT_MAX=600
+LLM_API_KEY=
+LLM_MODEL=gemini-3.5-flash-lite
+LLM_TIMEOUT_MS=20000
+LLM_MAX_OUTPUT_TOKENS=512
+SUPPORT_WHATSAPP_URL=
+CHAT_RATE_LIMIT_PER_MIN=10
+CHAT_DAILY_LIMIT=50
+CHAT_GLOBAL_DAILY_LIMIT=200
 ```
 
 ### 4. Crear la base de datos en PostgreSQL
@@ -269,7 +277,7 @@ CREATE DATABASE nombre_de_tu_base_de_datos;
 CREATE SCHEMA users;
 ```
 
-> El proyecto usa `synchronize: true` en TypeORM durante desarrollo, por lo que las tablas se crean automáticamente al levantar la app.
+El proyecto usa `synchronize: false`: las tablas se administran mediante SQL. En una base nueva ejecuta `init_database.sql`; en una base existente ejecuta `ajuste_chat_quota.sql` para crear la tabla de cuotas del asistente.
 
 ### 5. Correr en modo desarrollo
 
@@ -493,6 +501,42 @@ El inicio de sesión y el registro se hacen en Firebase. El backend valida el to
 
 ---
 
+### 13. 💬 Asistente de ayuda y resumen IA
+
+#### Ayuda (`POST /chat/help`)
+
+* **Acceso:** Protegido (`Bearer Token`), disponible para personas autenticadas.
+* **Body:** Hasta cinco mensajes de 400 caracteres cada uno. Se aceptan los roles `user` y `assistant`; se descartan los demás y el último rol aceptado debe ser `user`.
+
+```json
+{
+  "messages": [
+    { "role": "user", "content": "¿Cómo respondo una encuesta?" }
+  ]
+}
+```
+
+La respuesta incluye `reply` y `needsSupport`. Si la guía no contiene la información, `needsSupport` será `true` y se incluirá `supportUrl` solo si está configurada.
+
+#### Resumen (`POST /chat/summary`)
+
+* **Acceso:** Protegido (`Bearer Token` + Rol ADMIN `1`).
+* **Body:** Fechas `YYYY-MM-DD`; `to` es opcional y por defecto equivale a `from`. El rango máximo es de 31 días. `focus` es opcional y admite hasta 300 caracteres.
+
+```json
+{
+  "from": "2025-03-08",
+  "to": "2025-03-10",
+  "focus": "Participación"
+}
+```
+
+La respuesta incluye `period`, `hasData`, `summary` y `surveys`. Sin respuestas activas, `hasData` será `false`, `summary` explicará que no hay datos y `surveys` estará vacío. Las fechas se interpretan en la zona horaria de Bogotá.
+
+Ambos endpoints devuelven `429` con `Retry-After` al alcanzar los límites configurados, y `503` si el servicio IA no está disponible. Límites predeterminados: 10 solicitudes por persona/minuto, 50 por persona/día y 200 solicitudes globales/día (UTC).
+
+---
+
 ## 📦 Dependencias
 
 ### Producción
@@ -557,6 +601,14 @@ npm run start    # Ejecuta la versión compilada desde /dist
 | `FIREBASE_PROJECT_ID` | string | ✅ | — | ID del proyecto de Firebase con el que se inicia sesión |
 | `FRONTEND_URL` | string | ❌ | `http://localhost:4200` | Origen permitido por CORS; si son varios, separados por coma |
 | `RATE_LIMIT_MAX` | number | ❌ | `600` | Peticiones permitidas por minuto y por IP |
+| `LLM_API_KEY` | string | ❌ | `""` | Clave del proveedor; vacía desactiva el asistente y sus endpoints responden 503 |
+| `LLM_MODEL` | string | ❌ | `gemini-3.5-flash-lite` | Modelo configurado para la generación de texto |
+| `LLM_TIMEOUT_MS` | number | ❌ | `20000` | Tiempo máximo de espera del proveedor |
+| `LLM_MAX_OUTPUT_TOKENS` | number | ❌ | `512` | Máximo de tokens de salida |
+| `SUPPORT_WHATSAPP_URL` | string | ❌ | `""` | URL opcional de soporte; se devuelve solo si la guía no resuelve la consulta |
+| `CHAT_RATE_LIMIT_PER_MIN` | number | ❌ | `10` | Solicitudes de chat por persona/minuto |
+| `CHAT_DAILY_LIMIT` | number | ❌ | `50` | Solicitudes de chat por persona/día UTC |
+| `CHAT_GLOBAL_DAILY_LIMIT` | number | ❌ | `200` | Solicitudes de chat globales por día UTC |
 
 La validación de estas variables se realiza con **Joi** al iniciar la aplicación en [`environment-vars.ts`](src/infraestrucure/config/environment-vars.ts). Si falta alguna variable requerida, la app no arranca y muestra el error específico.
 

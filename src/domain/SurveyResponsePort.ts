@@ -6,6 +6,11 @@ export interface StatisticsFilters {
   to?: Date;
 }
 
+export interface SurveyWithActiveResponses {
+  surveyId: number;
+  title: string;
+}
+
 export interface SentimentCount {
   positive: number;
   neutral: number;
@@ -59,5 +64,6 @@ export interface SurveyResponsePort {
   getActiveStudentById(userId: number): Promise<StudentSummary | null>;
   getResponsesByUser(userId: number): Promise<SurveyResponse[]>;
   getResponsesBySurvey(surveyId: number): Promise<SurveyResponse[]>;
+  findSurveysWithActiveResponses(from: Date, to: Date): Promise<SurveyWithActiveResponses[]>;
   getSurveyStatistics(surveyId: number, filters?: StatisticsFilters): Promise<SurveyStatistics>;
 }

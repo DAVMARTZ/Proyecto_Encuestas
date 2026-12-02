@@ -11,6 +11,14 @@ export type ReturnEnvironmentVars = {
     FIREBASE_PROJECT_ID:string;
     FRONTEND_URL:string;
     RATE_LIMIT_MAX:number;
+    LLM_API_KEY: string;
+    LLM_MODEL: string;
+    LLM_TIMEOUT_MS: number;
+    LLM_MAX_OUTPUT_TOKENS: number;
+    SUPPORT_WHATSAPP_URL: string;
+    CHAT_RATE_LIMIT_PER_MIN: number;
+    CHAT_DAILY_LIMIT: number;
+    CHAT_GLOBAL_DAILY_LIMIT: number;
 }
 export type ValidationEnvironmentVars = {
     error: joi.ValidationError | undefined; //si joi no me da ninguno doy undefined
@@ -28,6 +36,14 @@ function validateEnVars(vars: NodeJS.ProcessEnv): ValidationEnvironmentVars {
         FIREBASE_PROJECT_ID: joi.string().required(),
         FRONTEND_URL: joi.string().default("http://localhost:4200"), // Si hay varias, separadas por coma
         RATE_LIMIT_MAX: joi.number().integer().positive().default(600), // Peticiones por minuto y por IP
+        LLM_API_KEY: joi.string().trim().allow("").default(""),
+        LLM_MODEL: joi.string().trim().empty("").default("gemini-3.5-flash-lite"),
+        LLM_TIMEOUT_MS: joi.number().integer().positive().empty("").default(20000),
+        LLM_MAX_OUTPUT_TOKENS: joi.number().integer().positive().empty("").default(512),
+        SUPPORT_WHATSAPP_URL: joi.string().trim().empty("").uri({ scheme: ["https", "http"] }).default(""),
+        CHAT_RATE_LIMIT_PER_MIN: joi.number().integer().positive().empty("").default(10),
+        CHAT_DAILY_LIMIT: joi.number().integer().positive().empty("").default(50),
+        CHAT_GLOBAL_DAILY_LIMIT: joi.number().integer().positive().empty("").default(200),
     }).unknown(true);
 
     const {error, value} = envSchema.validate(vars);
@@ -51,7 +67,15 @@ const loadEnvVars = () : ReturnEnvironmentVars => {
         DB_NAME: value.DB_NAME,
         FIREBASE_PROJECT_ID: value.FIREBASE_PROJECT_ID,
         FRONTEND_URL: value.FRONTEND_URL,
-        RATE_LIMIT_MAX: value.RATE_LIMIT_MAX
+        RATE_LIMIT_MAX: value.RATE_LIMIT_MAX,
+        LLM_API_KEY: value.LLM_API_KEY,
+        LLM_MODEL: value.LLM_MODEL,
+        LLM_TIMEOUT_MS: value.LLM_TIMEOUT_MS,
+        LLM_MAX_OUTPUT_TOKENS: value.LLM_MAX_OUTPUT_TOKENS,
+        SUPPORT_WHATSAPP_URL: value.SUPPORT_WHATSAPP_URL,
+        CHAT_RATE_LIMIT_PER_MIN: value.CHAT_RATE_LIMIT_PER_MIN,
+        CHAT_DAILY_LIMIT: value.CHAT_DAILY_LIMIT,
+        CHAT_GLOBAL_DAILY_LIMIT: value.CHAT_GLOBAL_DAILY_LIMIT
     }
 
 }

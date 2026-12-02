@@ -8,6 +8,7 @@ import { SurveyResponseRoutes } from "../routes/surveyResponseRoutes";
 import roleRoutes from "../routes/RoleRoutes";
 import { QuestionRoutes } from "../routes/QuestionRoutes";
 import { ResponseOptionRoutes } from "../routes/ResponseOptionRoutes";
+import { ChatRoutes } from "../routes/ChatRoutes";
 
 class App {
     private app: express.Application;
@@ -34,6 +35,7 @@ class App {
         this.app.use("/api", QuestionRoutes);
         this.app.use("/api", ResponseOptionRoutes);
         this.app.use("/api", SurveyResponseRoutes);
+        this.app.use("/api", ChatRoutes);
 
         // Ruta de salud
         this.app.get("/api/health", (_req, res) => {
