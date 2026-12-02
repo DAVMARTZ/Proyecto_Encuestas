@@ -1,0 +1,554 @@
+
+> backend-encuestas@1.0.0 test:api
+> node pruebas/postman.js
+
+(node:21212) [DEP0176] DeprecationWarning: fs.F_OK is deprecated, use fs.constants.F_OK instead
+(Use `node --trace-deprecation ...` to show where the warning was created)
+newman
+
+Proyecto Encuestas — API Collection Completa
+
+□ 1. 🔐 Inicio de sesión (ejecutar primero)
+└ Login administrador (Firebase)
+  POST http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=*** [200 OK, 1.15kB, 25ms]
+  √  Responde 200
+  √  Firebase entrega el token del admin
+
+└ Login estudiante (Firebase)
+  POST http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=*** [200 OK, 1.18kB, 7ms]
+  √  Responde 200
+  √  Firebase entrega el token del estudiante
+
+└ Primer ingreso del estudiante (lo crea como STUDENT)
+  GET http://127.0.0.1:3001/api/users/me [200 OK, 607B, 15ms]
+  √  Responde 200
+  √  Queda como STUDENT (roleId 2)
+
+└ Sin token → 401
+  GET http://127.0.0.1:3001/api/users/me [401 Unauthorized, 549B, 5ms]
+  √  Responde 401
+  √  Error en JSON con mensaje
+
+└ Token inválido → 401
+  GET http://127.0.0.1:3001/api/users/me [401 Unauthorized, 518B, 4ms]
+  √  Responde 401
+  √  Error en JSON con mensaje
+
+□ 2. 🎭 Roles
+└ Listar todos los roles (Activos)
+  GET http://127.0.0.1:3001/api/roles [200 OK, 712B, 17ms]
+  √  Responde 200
+  √  Devuelve una lista
+  √  Solo roles activos
+
+└ Listar todos los roles (Incluye Inactivos)
+  GET http://127.0.0.1:3001/api/roles?includeInactive=true [200 OK, 818B, 10ms]
+  √  Responde 200
+  √  Devuelve una lista
+
+└ Crear rol
+  POST http://127.0.0.1:3001/api/roles [201 Created, 521B, 20ms]
+  √  Responde 201
+
+└ Obtener Rol por ID
+  GET http://127.0.0.1:3001/api/roles/4 [200 OK, 556B, 8ms]
+  √  Responde 200
+  √  Es el rol creado
+
+└ Actualizar rol
+  PUT http://127.0.0.1:3001/api/roles/4 [200 OK, 510B, 17ms]
+  √  Responde 200
+
+└ Inactivar rol (Baja lógica)
+  PATCH http://127.0.0.1:3001/api/roles/4/deactivate [200 OK, 535B, 12ms]
+  √  Responde 200
+
+└ Reactivar rol
+  PATCH http://127.0.0.1:3001/api/roles/4/activate [200 OK, 533B, 10ms]
+  √  Responde 200
+
+└ Eliminar rol (DELETE lógico sin borrado físico)
+  DELETE http://127.0.0.1:3001/api/roles/4 [200 OK, 535B, 11ms]
+  √  Responde 200
+
+└ Estudiante no puede listar roles → 403
+  GET http://127.0.0.1:3001/api/roles [403 Forbidden, 555B, 9ms]
+  √  Responde 403
+  √  Error en JSON con mensaje
+
+└ Crear rol sin nombre → 400
+  POST http://127.0.0.1:3001/api/roles [400 Bad Request, 523B, 11ms]
+  √  Responde 400
+  √  Error en JSON con mensaje
+
+└ Crear rol con nombre repetido → 409
+  POST http://127.0.0.1:3001/api/roles [409 Conflict, 521B, 10ms]
+  √  Responde 409
+  √  Error en JSON con mensaje
+
+└ Rol con ID inválido → 400
+  GET http://127.0.0.1:3001/api/roles/abc [400 Bad Request, 533B, 9ms]
+  √  Responde 400
+  √  Error en JSON con mensaje
+
+└ Rol inexistente → 404
+  GET http://127.0.0.1:3001/api/roles/999999 [404 Not Found, 506B, 9ms]
+  √  Responde 404
+  √  Error en JSON con mensaje
+
+└ Rol base no se inactiva → 400
+  PATCH http://127.0.0.1:3001/api/roles/1/deactivate [400 Bad Request, 553B, 9ms]
+  √  Responde 400
+  √  Error en JSON con mensaje
+
+□ 3. 👤 Usuarios
+└ Obtener Perfil Propio (GET /users/me)
+  GET http://127.0.0.1:3001/api/users/me [200 OK, 605B, 10ms]
+  √  Responde 200
+  √  El admin tiene roleId 1
+  √  No expone datos de Firebase
+
+└ Obtener Todos los Usuarios (Activos)
+  GET http://127.0.0.1:3001/api/users [200 OK, 745B, 11ms]
+  √  Responde 200
+  √  Devuelve una lista
+
+└ Obtener Todos los Usuarios (Incluye Inactivos)
+  GET http://127.0.0.1:3001/api/users?includeInactive=true [200 OK, 745B, 12ms]
+  √  Responde 200
+  √  Devuelve una lista
+
+└ Obtener Usuario por ID
+  GET http://127.0.0.1:3001/api/users/2 [200 OK, 607B, 5ms]
+  √  Responde 200
+  √  Es el estudiante
+
+└ Obtener Usuario por Email
+  GET http://127.0.0.1:3001/api/users/email/admin@encuestas.com [200 OK, 605B, 9ms]
+  √  Responde 200
+  √  Correo buscado
+
+└ Actualizar Usuario
+  PUT http://127.0.0.1:3001/api/users/2 [200 OK, 514B, 17ms]
+  √  Responde 200
+
+└ Estudiante no puede listar usuarios → 403
+  GET http://127.0.0.1:3001/api/users [403 Forbidden, 555B, 9ms]
+  √  Responde 403
+  √  Error en JSON con mensaje
+
+└ Estudiante no puede ver a otro usuario → 403
+  GET http://127.0.0.1:3001/api/users/1 [403 Forbidden, 555B, 9ms]
+  √  Responde 403
+  √  Error en JSON con mensaje
+
+└ Estudiante actualiza su nombre → 200
+  PUT http://127.0.0.1:3001/api/users/2 [200 OK, 514B, 9ms]
+  √  Responde 200
+
+└ Estudiante actualiza su nombre con PATCH → 200
+  PATCH http://127.0.0.1:3001/api/users/2 [200 OK, 514B, 12ms]
+  √  Responde 200
+
+└ Estudiante intenta volverse admin (se ignora) → 200
+  PUT http://127.0.0.1:3001/api/users/2 [200 OK, 514B, 14ms]
+  √  Responde 200
+
+└ El estudiante sigue siendo STUDENT
+  GET http://127.0.0.1:3001/api/users/me [200 OK, 607B, 11ms]
+  √  Responde 200
+  √  roleId sigue en 2
+
+└ Correo con formato inválido → 400
+  GET http://127.0.0.1:3001/api/users/email/no-es-un-correo [400 Bad Request, 520B, 9ms]
+  √  Responde 400
+  √  Error en JSON con mensaje
+
+└ Usuario inexistente → 404
+  GET http://127.0.0.1:3001/api/users/999999 [404 Not Found, 510B, 10ms]
+  √  Responde 404
+  √  Error en JSON con mensaje
+
+└ El admin no se da de baja a sí mismo → 400
+  DELETE http://127.0.0.1:3001/api/users/1 [400 Bad Request, 527B, 10ms]
+  √  Responde 400
+  √  Error en JSON con mensaje
+
+└ Inactivar Usuario (Baja Lógica PATCH)
+  PATCH http://127.0.0.1:3001/api/users/2/deactivate [200 OK, 539B, 17ms]
+  √  Responde 200
+
+└ Usuario inactivo no puede entrar → 403
+  GET http://127.0.0.1:3001/api/users/me [403 Forbidden, 521B, 10ms]
+  √  Responde 403
+  √  Error en JSON con mensaje
+
+└ Eliminar Usuario (DELETE lógico)
+  DELETE http://127.0.0.1:3001/api/users/2 [200 OK, 551B, 10ms]
+  √  Responde 200
+
+└ Reactivar Usuario (PATCH)
+  PATCH http://127.0.0.1:3001/api/users/2/activate [200 OK, 537B, 18ms]
+  √  Responde 200
+
+└ Usuario reactivado entra de nuevo → 200
+  GET http://127.0.0.1:3001/api/users/me [200 OK, 607B, 10ms]
+  √  Responde 200
+
+□ 4. 📋 Encuesta en borrador
+└ Crear Encuesta
+  POST http://127.0.0.1:3001/api/surveys [201 Created, 528B, 20ms]
+  √  Responde 201
+
+└ Obtener Encuesta por ID (con preguntas y opciones)
+  GET http://127.0.0.1:3001/api/surveys/2 [200 OK, 755B, 15ms]
+  √  Responde 200
+  √  Nace como borrador (status 2)
+
+└ Obtener Encuestas por Creador (GET /users/:userId/surveys)
+  GET http://127.0.0.1:3001/api/users/2/surveys [200 OK, 470B, 9ms]
+  √  Responde 200
+  √  Devuelve una lista
+
+└ Actualizar Encuesta
+  PUT http://127.0.0.1:3001/api/surveys/2 [200 OK, 518B, 20ms]
+  √  Responde 200
+
+└ Crear encuesta sin título → 400
+  POST http://127.0.0.1:3001/api/surveys [400 Bad Request, 517B, 11ms]
+  √  Responde 400
+  √  Error en JSON con mensaje
+
+└ Título de más de 200 caracteres → 400
+  POST http://127.0.0.1:3001/api/surveys [400 Bad Request, 538B, 12ms]
+  √  Responde 400
+  √  Error en JSON con mensaje
+
+└ Fecha de cierre en el pasado → 400
+  POST http://127.0.0.1:3001/api/surveys [400 Bad Request, 547B, 12ms]
+  √  Responde 400
+  √  Error en JSON con mensaje
+
+└ Estudiante no puede crear encuestas → 403
+  POST http://127.0.0.1:3001/api/surveys [403 Forbidden, 555B, 10ms]
+  √  Responde 403
+  √  Error en JSON con mensaje
+
+└ Encuesta con ID inválido → 400
+  GET http://127.0.0.1:3001/api/surveys/abc [400 Bad Request, 533B, 8ms]
+  √  Responde 400
+  √  Error en JSON con mensaje
+
+└ Encuesta inexistente → 404
+  GET http://127.0.0.1:3001/api/surveys/999999 [404 Not Found, 522B, 11ms]
+  √  Responde 404
+  √  Error en JSON con mensaje
+
+└ Estudiante no ve borradores → 404
+  GET http://127.0.0.1:3001/api/surveys/2 [404 Not Found, 522B, 7ms]
+  √  Responde 404
+  √  Error en JSON con mensaje
+
+□ 5. ❓ Preguntas (solo en borrador)
+└ Crear Pregunta de Selección Múltiple con Opciones
+  POST http://127.0.0.1:3001/api/surveys/2/questions [201 Created, 530B, 21ms]
+  √  Responde 201
+
+└ Crear Pregunta Abierta
+  POST http://127.0.0.1:3001/api/surveys/2/questions [201 Created, 530B, 16ms]
+  √  Responde 201
+
+└ Crear Pregunta Temporal (para probar la baja lógica)
+  POST http://127.0.0.1:3001/api/surveys/2/questions [201 Created, 530B, 12ms]
+  √  Responde 201
+
+└ Crear pregunta indicando la encuesta en el cuerpo (POST /questions) → 201
+  POST http://127.0.0.1:3001/api/questions [201 Created, 530B, 22ms]
+  √  Responde 201
+
+└ Listar Preguntas de una Encuesta
+  GET http://127.0.0.1:3001/api/surveys/2/questions [200 OK, 1.5kB, 15ms]
+  √  Responde 200
+  √  Devuelve una lista
+  √  Tiene las 3 preguntas creadas
+
+└ Obtener Pregunta por ID
+  GET http://127.0.0.1:3001/api/questions/5 [200 OK, 989B, 12ms]
+  √  Responde 200
+  √  Trae sus opciones
+
+└ Actualizar Pregunta
+  PUT http://127.0.0.1:3001/api/questions/5 [200 OK, 518B, 27ms]
+  √  Responde 200
+
+└ Inactivar Pregunta (Baja lógica)
+  PATCH http://127.0.0.1:3001/api/questions/5/deactivate [200 OK, 540B, 36ms]
+  √  Responde 200
+
+└ Reactivar Pregunta
+  PATCH http://127.0.0.1:3001/api/questions/5/activate [200 OK, 538B, 19ms]
+  √  Responde 200
+
+└ Eliminar Pregunta (DELETE lógico)
+  DELETE http://127.0.0.1:3001/api/questions/7 [200 OK, 540B, 17ms]
+  √  Responde 200
+
+└ Tipo de pregunta inválido → 400
+  POST http://127.0.0.1:3001/api/surveys/2/questions [400 Bad Request, 563B, 7ms]
+  √  Responde 400
+  √  Error en JSON con mensaje
+
+└ Pregunta sin texto → 400
+  POST http://127.0.0.1:3001/api/surveys/2/questions [400 Bad Request, 534B, 10ms]
+  √  Responde 400
+  √  Error en JSON con mensaje
+
+└ Estudiante no puede crear preguntas → 403
+  POST http://127.0.0.1:3001/api/surveys/2/questions [403 Forbidden, 555B, 8ms]
+  √  Responde 403
+  √  Error en JSON con mensaje
+
+└ Pregunta inexistente → 404
+  GET http://127.0.0.1:3001/api/questions/999999 [404 Not Found, 511B, 10ms]
+  √  Responde 404
+  √  Error en JSON con mensaje
+
+□ 6. 🔘 Opciones de Respuesta (solo en borrador)
+└ Crear Opción de Respuesta para una Pregunta
+  POST http://127.0.0.1:3001/api/questions/5/options [201 Created, 541B, 25ms]
+  √  Responde 201
+
+└ Crear opción indicando la pregunta en el cuerpo (POST /options) → 201
+  POST http://127.0.0.1:3001/api/options [201 Created, 541B, 35ms]
+  √  Responde 201
+
+└ Listar Opciones de una Pregunta
+  GET http://127.0.0.1:3001/api/questions/5/options [200 OK, 984B, 13ms]
+  √  Responde 200
+  √  Devuelve una lista
+
+└ Obtener Opción por ID
+  GET http://127.0.0.1:3001/api/options/11 [200 OK, 568B, 11ms]
+  √  Responde 200
+
+└ Actualizar Opción
+  PUT http://127.0.0.1:3001/api/options/11 [200 OK, 517B, 22ms]
+  √  Responde 200
+
+└ Inactivar Opción (Baja lógica)
+  PATCH http://127.0.0.1:3001/api/options/11/deactivate [200 OK, 539B, 17ms]
+  √  Responde 200
+
+└ Reactivar Opción
+  PATCH http://127.0.0.1:3001/api/options/11/activate [200 OK, 537B, 38ms]
+  √  Responde 200
+
+└ Eliminar Opción (DELETE lógico)
+  DELETE http://127.0.0.1:3001/api/options/11 [200 OK, 539B, 25ms]
+  √  Responde 200
+
+└ Opción sin texto → 400
+  POST http://127.0.0.1:3001/api/questions/5/options [400 Bad Request, 529B, 11ms]
+  √  Responde 400
+  √  Error en JSON con mensaje
+
+└ Estudiante no puede crear opciones → 403
+  POST http://127.0.0.1:3001/api/questions/5/options [403 Forbidden, 555B, 10ms]
+  √  Responde 403
+  √  Error en JSON con mensaje
+
+└ Opción inexistente → 404
+  GET http://127.0.0.1:3001/api/options/999999 [404 Not Found, 523B, 11ms]
+  √  Responde 404
+  √  Error en JSON con mensaje
+
+□ 7. 🚀 Publicar
+└ Obtener IDs para responder
+  GET http://127.0.0.1:3001/api/surveys/2 [200 OK, 1.94kB, 14ms]
+  √  Status 200
+
+└ Publicar Encuesta (Activar)
+  PATCH http://127.0.0.1:3001/api/surveys/2/publish [200 OK, 552B, 20ms]
+  √  Responde 200
+
+└ Volver a borrador (solo sin respuestas)
+  PATCH http://127.0.0.1:3001/api/surveys/2/draft [200 OK, 537B, 11ms]
+  √  Responde 200
+
+└ Publicar Encuesta de nuevo
+  PATCH http://127.0.0.1:3001/api/surveys/2/publish [200 OK, 552B, 17ms]
+  √  Responde 200
+
+└ La encuesta quedó publicada (status 1)
+  GET http://127.0.0.1:3001/api/surveys/2 [200 OK, 1.94kB, 16ms]
+  √  Responde 200
+  √  status 1
+
+└ Encuesta publicada no se edita → 400
+  PUT http://127.0.0.1:3001/api/surveys/2 [400 Bad Request, 538B, 15ms]
+  √  Responde 400
+  √  Error en JSON con mensaje
+
+└ Encuesta publicada no acepta preguntas → 400
+  POST http://127.0.0.1:3001/api/surveys/2/questions [400 Bad Request, 555B, 16ms]
+  √  Responde 400
+  √  Error en JSON con mensaje
+
+└ Estudiante ve la encuesta publicada → 200
+  GET http://127.0.0.1:3001/api/surveys/2 [200 OK, 1.68kB, 16ms]
+  √  Responde 200
+  √  Trae preguntas
+  √  Sin datos internos
+
+└ Obtener Todas las Encuestas (Activas)
+  GET http://127.0.0.1:3001/api/surveys [200 OK, 747B, 13ms]
+  √  Responde 200
+  √  Devuelve una lista
+
+└ Estudiante la ve en su lista → 200
+  GET http://127.0.0.1:3001/api/surveys [200 OK, 717B, 14ms]
+  √  Responde 200
+  √  Incluye la encuesta publicada
+
+□ 8. 📝 Respuestas y Estadísticas
+└ Responder sin la pregunta obligatoria → 400
+  POST http://127.0.0.1:3001/api/surveys/2/responses [400 Bad Request, 587B, 17ms]
+  √  Responde 400
+  √  Error en JSON con mensaje
+
+└ Responder una encuesta inexistente → 404
+  POST http://127.0.0.1:3001/api/surveys/999999/responses [404 Not Found, 538B, 14ms]
+  √  Responde 404
+  √  Error en JSON con mensaje
+
+└ Enviar Respuestas de Encuesta
+  POST http://127.0.0.1:3001/api/surveys/2/responses [201 Created, 552B, 17ms]
+  √  Responde 201
+
+└ Estudiante responde la encuesta → 201
+  POST http://127.0.0.1:3001/api/surveys/2/responses [201 Created, 552B, 28ms]
+  √  Responde 201
+
+└ Responder dos veces → 409
+  POST http://127.0.0.1:3001/api/surveys/2/responses [409 Conflict, 517B, 15ms]
+  √  Responde 409
+  √  Error en JSON con mensaje
+
+└ Con respuestas ya no vuelve a borrador → 400
+  PATCH http://127.0.0.1:3001/api/surveys/2/draft [400 Bad Request, 558B, 10ms]
+  √  Responde 400
+  √  Error en JSON con mensaje
+
+└ Mis respuestas (usuario de la sesión)
+  GET http://127.0.0.1:3001/api/users/me/responses [200 OK, 1.38kB, 19ms]
+  √  Responde 200
+  √  Devuelve una lista
+  √  Incluye la encuesta respondida
+
+└ Mis respuestas del estudiante → 200
+  GET http://127.0.0.1:3001/api/users/me/responses [200 OK, 1.38kB, 14ms]
+  √  Responde 200
+  √  Incluye la encuesta respondida
+
+└ Consultar Respuestas Detalladas de la Encuesta
+  GET http://127.0.0.1:3001/api/surveys/2/responses [200 OK, 1.6kB, 16ms]
+  √  Responde 200
+  √  Devuelve una lista
+  √  Tiene las dos respuestas
+
+└ Consultar Estadísticas y Métricas Consolidadas (GET /surveys/:id/statistics)
+  GET http://127.0.0.1:3001/api/surveys/2/statistics [200 OK, 1.3kB, 20ms]
+  √  Responde 200
+  √  Devuelve un reporte
+
+└ Estudiante no ve estadísticas → 403
+  GET http://127.0.0.1:3001/api/surveys/2/statistics [403 Forbidden, 555B, 10ms]
+  √  Responde 403
+  √  Error en JSON con mensaje
+
+└ Filtro de fecha inválido → 400
+  GET http://127.0.0.1:3001/api/surveys/2/statistics?from=no-es-fecha [400 Bad Request, 542B, 10ms]
+  √  Responde 400
+  √  Error en JSON con mensaje
+
+└ Listar estudiantes activos (GET /users/students)
+  GET http://127.0.0.1:3001/api/users/students [200 OK, 547B, 11ms]
+  √  Status 200
+  √  Solo id, nombre y correo
+
+└ Estudiante no lista estudiantes → 403
+  GET http://127.0.0.1:3001/api/users/students [403 Forbidden, 555B, 11ms]
+  √  Responde 403
+  √  Error en JSON con mensaje
+
+└ Dashboard de un estudiante (GET /students/:studentId/dashboard)
+  GET http://127.0.0.1:3001/api/students/2/dashboard [200 OK, 1.41kB, 55ms]
+  √  Responde 200
+  √  Trae respondidas y pendientes
+  √  La encuesta aparece como respondida
+  √  Trae respondidas y pendientes
+
+└ Estudiante no ve dashboards → 403
+  GET http://127.0.0.1:3001/api/students/2/dashboard [403 Forbidden, 555B, 22ms]
+  √  Responde 403
+  √  Error en JSON con mensaje
+
+└ Dashboard con ID inválido → 400
+  GET http://127.0.0.1:3001/api/students/abc/dashboard [400 Bad Request, 544B, 9ms]
+  √  Responde 400
+  √  Error en JSON con mensaje
+
+└ Dashboard del administrador → 404
+  GET http://127.0.0.1:3001/api/students/1/dashboard [404 Not Found, 511B, 7ms]
+  √  Responde 404
+  √  Error en JSON con mensaje
+
+□ 9. 🗄️ Cierre de la encuesta
+└ Inactivar Encuesta (Baja lógica)
+  PATCH http://127.0.0.1:3001/api/surveys/2/deactivate [200 OK, 539B, 26ms]
+  √  Responde 200
+
+└ Estudiante no ve la encuesta inactiva → 404
+  GET http://127.0.0.1:3001/api/surveys/2 [404 Not Found, 522B, 15ms]
+  √  Responde 404
+  √  Error en JSON con mensaje
+
+└ Encuesta inactiva no recibe respuestas → 400
+  POST http://127.0.0.1:3001/api/surveys/2/responses [400 Bad Request, 558B, 15ms]
+  √  Responde 400
+  √  Error en JSON con mensaje
+
+└ Reactivar Encuesta
+  PATCH http://127.0.0.1:3001/api/surveys/2/activate [200 OK, 537B, 20ms]
+  √  Responde 200
+
+└ Eliminar Encuesta (DELETE lógico)
+  DELETE http://127.0.0.1:3001/api/surveys/2 [200 OK, 539B, 14ms]
+  √  Responde 200
+
+└ Baja lógica: la encuesta sigue guardada (status 0)
+  GET http://127.0.0.1:3001/api/surveys/2 [200 OK, 1.94kB, 21ms]
+  √  Responde 200
+  √  status 0, sin borrado físico
+
+┌─────────────────────────┬──────────────────┬─────────────────┐
+│                         │         executed │          failed │
+├─────────────────────────┼──────────────────┼─────────────────┤
+│              iterations │                1 │               0 │
+├─────────────────────────┼──────────────────┼─────────────────┤
+│                requests │              109 │               0 │
+├─────────────────────────┼──────────────────┼─────────────────┤
+│            test-scripts │              109 │               0 │
+├─────────────────────────┼──────────────────┼─────────────────┤
+│      prerequest-scripts │                0 │               0 │
+├─────────────────────────┼──────────────────┼─────────────────┤
+│              assertions │              187 │               0 │
+├─────────────────────────┴──────────────────┴─────────────────┤
+│ total run duration: 10.6s                                    │
+├──────────────────────────────────────────────────────────────┤
+│ total data received: 22.05kB (approx)                        │
+├──────────────────────────────────────────────────────────────┤
+│ average response time: 14ms [min: 4ms, max: 55ms, s.d.: 7ms] │
+└──────────────────────────────────────────────────────────────┘
+
+Evidencia guardada en docs\Pruebas\Evidencias

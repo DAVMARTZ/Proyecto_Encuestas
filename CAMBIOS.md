@@ -218,3 +218,15 @@ El repositorio `ProyectoEncuestas_Front` quedó conectado a este backend:
 - `dev2.MD` quedó marcado como documento obsoleto.
 
 **Verificación:** 83 comprobaciones del backend correctas, 52 peticiones de Postman ejecutadas dos veces sin fallos, y recorrido de todas las pantallas nuevas en el navegador con datos de prueba, sobre servicios temporales independientes de la base de desarrollo y del proyecto real.
+
+---
+
+## Actualización del 1 de diciembre de 2026
+
+Se revisaron los cambios del equipo posteriores a la integración: lista de estudiantes activos (`GET /users/students`) y dashboard por estudiante (`GET /students/:studentId/dashboard`) en el backend, y la pantalla "Por estudiante" y la escala con estrellas en el front.
+
+- La suite de seguridad cubre las dos rutas nuevas: **217 de 217** pruebas correctas.
+- La colección de Postman pasó de 54 a **109 peticiones**: casos de éxito y de error en cada módulo, y las 48 rutas del API cubiertas. Ejecutada con Newman dos veces seguidas: 187 de 187 comprobaciones correctas.
+- Nuevo comando `npm run test:api` (Newman), que guarda la evidencia sin contraseñas ni tokens.
+- Nueva carpeta `docs/` con la estructura de la documentación del proyecto, el documento de pruebas, sus evidencias y el análisis consolidado.
+- `DEV3.MD`, `SEGURIDAD.md` y `README.MD` actualizados.
