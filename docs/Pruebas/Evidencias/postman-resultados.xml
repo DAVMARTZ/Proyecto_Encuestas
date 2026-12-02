@@ -1,0 +1,407 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="Proyecto Encuestas — API Collection Completa" tests="109" time="1.593">
+  <testsuite name="1. 🔐 Inicio de sesión (ejecutar primero) / Login administrador (Firebase)" id="56eb07b3-392d-457d-b367-b26d7a5c329e" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.025">
+    <testcase name="Responde 200" time="0.025" classname="1InicioDeSesionEjecutarPrimeroLoginAdministradorFirebase"/>
+    <testcase name="Firebase entrega el token del admin" time="0.025" classname="1InicioDeSesionEjecutarPrimeroLoginAdministradorFirebase"/>
+  </testsuite>
+  <testsuite name="1. 🔐 Inicio de sesión (ejecutar primero) / Login estudiante (Firebase)" id="64d3683c-4d2a-48fa-920f-e0226e11506f" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.007">
+    <testcase name="Responde 200" time="0.007" classname="1InicioDeSesionEjecutarPrimeroLoginEstudianteFirebase"/>
+    <testcase name="Firebase entrega el token del estudiante" time="0.007" classname="1InicioDeSesionEjecutarPrimeroLoginEstudianteFirebase"/>
+  </testsuite>
+  <testsuite name="1. 🔐 Inicio de sesión (ejecutar primero) / Primer ingreso del estudiante (lo crea como STUDENT)" id="f9932380-13f9-4e62-82bd-c1af4f3e794c" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.015">
+    <testcase name="Responde 200" time="0.015" classname="1InicioDeSesionEjecutarPrimeroPrimerIngresoDelEstudianteLoCreaComoStudent"/>
+    <testcase name="Queda como STUDENT (roleId 2)" time="0.015" classname="1InicioDeSesionEjecutarPrimeroPrimerIngresoDelEstudianteLoCreaComoStudent"/>
+  </testsuite>
+  <testsuite name="1. 🔐 Inicio de sesión (ejecutar primero) / Sin token → 401" id="b082d183-aa6b-4795-8b53-4039d6c5d72e" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.005">
+    <testcase name="Responde 401" time="0.005" classname="1InicioDeSesionEjecutarPrimeroSinToken401"/>
+    <testcase name="Error en JSON con mensaje" time="0.005" classname="1InicioDeSesionEjecutarPrimeroSinToken401"/>
+  </testsuite>
+  <testsuite name="1. 🔐 Inicio de sesión (ejecutar primero) / Token inválido → 401" id="893e567a-0580-482e-91ea-8c6030366009" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.004">
+    <testcase name="Responde 401" time="0.004" classname="1InicioDeSesionEjecutarPrimeroTokenInvalido401"/>
+    <testcase name="Error en JSON con mensaje" time="0.004" classname="1InicioDeSesionEjecutarPrimeroTokenInvalido401"/>
+  </testsuite>
+  <testsuite name="2. 🎭 Roles / Listar todos los roles (Activos)" id="3cccd387-19ea-4716-9684-f6b1c6412ce3" timestamp="2026-12-02T04:23:02.333Z" tests="3" failures="0" errors="0" time="0.017">
+    <testcase name="Responde 200" time="0.017" classname="2RolesListarTodosLosRolesActivos"/>
+    <testcase name="Devuelve una lista" time="0.017" classname="2RolesListarTodosLosRolesActivos"/>
+    <testcase name="Solo roles activos" time="0.017" classname="2RolesListarTodosLosRolesActivos"/>
+  </testsuite>
+  <testsuite name="2. 🎭 Roles / Listar todos los roles (Incluye Inactivos)" id="20a83c2c-8ef6-46be-bc51-40956bf219ee" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="Responde 200" time="0.010" classname="2RolesListarTodosLosRolesIncluyeInactivos"/>
+    <testcase name="Devuelve una lista" time="0.010" classname="2RolesListarTodosLosRolesIncluyeInactivos"/>
+  </testsuite>
+  <testsuite name="2. 🎭 Roles / Crear rol" id="ec8eb395-22b1-43c6-96c4-3fbc3a7f0c4b" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.020">
+    <testcase name="Responde 201" time="0.020" classname="2RolesCrearRol"/>
+  </testsuite>
+  <testsuite name="2. 🎭 Roles / Obtener Rol por ID" id="132f5c21-c2bd-4429-8d9f-1061d4fa6f2b" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="Responde 200" time="0.008" classname="2RolesObtenerRolPorId"/>
+    <testcase name="Es el rol creado" time="0.008" classname="2RolesObtenerRolPorId"/>
+  </testsuite>
+  <testsuite name="2. 🎭 Roles / Actualizar rol" id="c58a21da-7532-4127-ac80-7564a1ba2882" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.017">
+    <testcase name="Responde 200" time="0.017" classname="2RolesActualizarRol"/>
+  </testsuite>
+  <testsuite name="2. 🎭 Roles / Inactivar rol (Baja lógica)" id="43b6e9d0-a27c-4d67-b257-0e102e4794d5" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.012">
+    <testcase name="Responde 200" time="0.012" classname="2RolesInactivarRolBajaLogica"/>
+  </testsuite>
+  <testsuite name="2. 🎭 Roles / Reactivar rol" id="f1d2e2ce-08f4-400d-9edf-c13c82dc14bd" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.010">
+    <testcase name="Responde 200" time="0.010" classname="2RolesReactivarRol"/>
+  </testsuite>
+  <testsuite name="2. 🎭 Roles / Eliminar rol (DELETE lógico sin borrado físico)" id="4ea1c3eb-ad12-4ae0-bd6e-48ca849dea05" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.011">
+    <testcase name="Responde 200" time="0.011" classname="2RolesEliminarRolDeleteLogicoSinBorradoFisico"/>
+  </testsuite>
+  <testsuite name="2. 🎭 Roles / Estudiante no puede listar roles → 403" id="053674d7-8271-4694-85d3-d0bfe9cf650e" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.009">
+    <testcase name="Responde 403" time="0.009" classname="2RolesEstudianteNoPuedeListarRoles403"/>
+    <testcase name="Error en JSON con mensaje" time="0.009" classname="2RolesEstudianteNoPuedeListarRoles403"/>
+  </testsuite>
+  <testsuite name="2. 🎭 Roles / Crear rol sin nombre → 400" id="560b7b40-88eb-4901-99a0-7047077f99b3" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.011">
+    <testcase name="Responde 400" time="0.011" classname="2RolesCrearRolSinNombre400"/>
+    <testcase name="Error en JSON con mensaje" time="0.011" classname="2RolesCrearRolSinNombre400"/>
+  </testsuite>
+  <testsuite name="2. 🎭 Roles / Crear rol con nombre repetido → 409" id="df250451-4c35-417e-99d1-a4998b373080" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="Responde 409" time="0.010" classname="2RolesCrearRolConNombreRepetido409"/>
+    <testcase name="Error en JSON con mensaje" time="0.010" classname="2RolesCrearRolConNombreRepetido409"/>
+  </testsuite>
+  <testsuite name="2. 🎭 Roles / Rol con ID inválido → 400" id="e25ce6aa-0c5e-44fa-9b37-bdc837e44a7b" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.009">
+    <testcase name="Responde 400" time="0.009" classname="2RolesRolConIdInvalido400"/>
+    <testcase name="Error en JSON con mensaje" time="0.009" classname="2RolesRolConIdInvalido400"/>
+  </testsuite>
+  <testsuite name="2. 🎭 Roles / Rol inexistente → 404" id="83d5885e-897f-41c7-80a1-50c4cc52a94c" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.009">
+    <testcase name="Responde 404" time="0.009" classname="2RolesRolInexistente404"/>
+    <testcase name="Error en JSON con mensaje" time="0.009" classname="2RolesRolInexistente404"/>
+  </testsuite>
+  <testsuite name="2. 🎭 Roles / Rol base no se inactiva → 400" id="b5c7e728-1d96-4fba-83ca-38c7a094f206" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.009">
+    <testcase name="Responde 400" time="0.009" classname="2RolesRolBaseNoSeInactiva400"/>
+    <testcase name="Error en JSON con mensaje" time="0.009" classname="2RolesRolBaseNoSeInactiva400"/>
+  </testsuite>
+  <testsuite name="3. 👤 Usuarios / Obtener Perfil Propio (GET /users/me)" id="533ec6d5-e755-475a-a346-a3ae82ebaa6d" timestamp="2026-12-02T04:23:02.333Z" tests="3" failures="0" errors="0" time="0.010">
+    <testcase name="Responde 200" time="0.010" classname="3UsuariosObtenerPerfilPropioGetUsersMe"/>
+    <testcase name="El admin tiene roleId 1" time="0.010" classname="3UsuariosObtenerPerfilPropioGetUsersMe"/>
+    <testcase name="No expone datos de Firebase" time="0.010" classname="3UsuariosObtenerPerfilPropioGetUsersMe"/>
+  </testsuite>
+  <testsuite name="3. 👤 Usuarios / Obtener Todos los Usuarios (Activos)" id="a8e9e8f3-703a-48dd-8f22-a7765111769e" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.011">
+    <testcase name="Responde 200" time="0.011" classname="3UsuariosObtenerTodosLosUsuariosActivos"/>
+    <testcase name="Devuelve una lista" time="0.011" classname="3UsuariosObtenerTodosLosUsuariosActivos"/>
+  </testsuite>
+  <testsuite name="3. 👤 Usuarios / Obtener Todos los Usuarios (Incluye Inactivos)" id="2d14c718-6dc4-4510-8487-d38ec7d19476" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.012">
+    <testcase name="Responde 200" time="0.012" classname="3UsuariosObtenerTodosLosUsuariosIncluyeInactivos"/>
+    <testcase name="Devuelve una lista" time="0.012" classname="3UsuariosObtenerTodosLosUsuariosIncluyeInactivos"/>
+  </testsuite>
+  <testsuite name="3. 👤 Usuarios / Obtener Usuario por ID" id="b0f0b0de-0deb-46b8-9f11-0c6549a1b3ba" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.005">
+    <testcase name="Responde 200" time="0.005" classname="3UsuariosObtenerUsuarioPorId"/>
+    <testcase name="Es el estudiante" time="0.005" classname="3UsuariosObtenerUsuarioPorId"/>
+  </testsuite>
+  <testsuite name="3. 👤 Usuarios / Obtener Usuario por Email" id="86ee8866-5e87-4f4b-aad9-decd7210b922" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.009">
+    <testcase name="Responde 200" time="0.009" classname="3UsuariosObtenerUsuarioPorEmail"/>
+    <testcase name="Correo buscado" time="0.009" classname="3UsuariosObtenerUsuarioPorEmail"/>
+  </testsuite>
+  <testsuite name="3. 👤 Usuarios / Actualizar Usuario" id="2305d427-ea86-49ea-aec2-f60d8f3199f9" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.017">
+    <testcase name="Responde 200" time="0.017" classname="3UsuariosActualizarUsuario"/>
+  </testsuite>
+  <testsuite name="3. 👤 Usuarios / Estudiante no puede listar usuarios → 403" id="99aae1f7-82c5-4e58-8c74-497279f16f30" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.009">
+    <testcase name="Responde 403" time="0.009" classname="3UsuariosEstudianteNoPuedeListarUsuarios403"/>
+    <testcase name="Error en JSON con mensaje" time="0.009" classname="3UsuariosEstudianteNoPuedeListarUsuarios403"/>
+  </testsuite>
+  <testsuite name="3. 👤 Usuarios / Estudiante no puede ver a otro usuario → 403" id="5e95835d-de11-41f3-ab7f-7ca200c61b17" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.009">
+    <testcase name="Responde 403" time="0.009" classname="3UsuariosEstudianteNoPuedeVerAOtroUsuario403"/>
+    <testcase name="Error en JSON con mensaje" time="0.009" classname="3UsuariosEstudianteNoPuedeVerAOtroUsuario403"/>
+  </testsuite>
+  <testsuite name="3. 👤 Usuarios / Estudiante actualiza su nombre → 200" id="ae30adbb-0224-49f9-9560-4c4cc0d483bf" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.009">
+    <testcase name="Responde 200" time="0.009" classname="3UsuariosEstudianteActualizaSuNombre200"/>
+  </testsuite>
+  <testsuite name="3. 👤 Usuarios / Estudiante actualiza su nombre con PATCH → 200" id="437c7a46-0f7b-4fb4-a79e-029feedd4804" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.012">
+    <testcase name="Responde 200" time="0.012" classname="3UsuariosEstudianteActualizaSuNombreConPatch200"/>
+  </testsuite>
+  <testsuite name="3. 👤 Usuarios / Estudiante intenta volverse admin (se ignora) → 200" id="c2a796de-2e03-4b92-9ce7-959107c56dee" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.014">
+    <testcase name="Responde 200" time="0.014" classname="3UsuariosEstudianteIntentaVolverseAdminSeIgnora200"/>
+  </testsuite>
+  <testsuite name="3. 👤 Usuarios / El estudiante sigue siendo STUDENT" id="cacd35cb-e8c3-4d7f-a573-0907d3a3b3f4" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.011">
+    <testcase name="Responde 200" time="0.011" classname="3UsuariosElEstudianteSigueSiendoStudent"/>
+    <testcase name="roleId sigue en 2" time="0.011" classname="3UsuariosElEstudianteSigueSiendoStudent"/>
+  </testsuite>
+  <testsuite name="3. 👤 Usuarios / Correo con formato inválido → 400" id="8e574fde-7f2f-4283-a941-e206ffbbac2b" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.009">
+    <testcase name="Responde 400" time="0.009" classname="3UsuariosCorreoConFormatoInvalido400"/>
+    <testcase name="Error en JSON con mensaje" time="0.009" classname="3UsuariosCorreoConFormatoInvalido400"/>
+  </testsuite>
+  <testsuite name="3. 👤 Usuarios / Usuario inexistente → 404" id="d5b202a7-40c5-4ba9-aad1-48210e0566f4" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="Responde 404" time="0.010" classname="3UsuariosUsuarioInexistente404"/>
+    <testcase name="Error en JSON con mensaje" time="0.010" classname="3UsuariosUsuarioInexistente404"/>
+  </testsuite>
+  <testsuite name="3. 👤 Usuarios / El admin no se da de baja a sí mismo → 400" id="6e5a5862-3f7c-4b4d-a813-4645e4b46f90" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="Responde 400" time="0.010" classname="3UsuariosElAdminNoSeDaDeBajaASiMismo400"/>
+    <testcase name="Error en JSON con mensaje" time="0.010" classname="3UsuariosElAdminNoSeDaDeBajaASiMismo400"/>
+  </testsuite>
+  <testsuite name="3. 👤 Usuarios / Inactivar Usuario (Baja Lógica PATCH)" id="6af3081b-35b8-475b-8ede-ecc1dac59ca2" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.017">
+    <testcase name="Responde 200" time="0.017" classname="3UsuariosInactivarUsuarioBajaLogicaPatch"/>
+  </testsuite>
+  <testsuite name="3. 👤 Usuarios / Usuario inactivo no puede entrar → 403" id="9542b498-424f-42a3-91c7-a86215dfe322" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="Responde 403" time="0.010" classname="3UsuariosUsuarioInactivoNoPuedeEntrar403"/>
+    <testcase name="Error en JSON con mensaje" time="0.010" classname="3UsuariosUsuarioInactivoNoPuedeEntrar403"/>
+  </testsuite>
+  <testsuite name="3. 👤 Usuarios / Eliminar Usuario (DELETE lógico)" id="24c9391a-1979-4b3d-8e58-aa312a0e2250" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.010">
+    <testcase name="Responde 200" time="0.010" classname="3UsuariosEliminarUsuarioDeleteLogico"/>
+  </testsuite>
+  <testsuite name="3. 👤 Usuarios / Reactivar Usuario (PATCH)" id="c6718a6c-2e3b-40f5-b961-30a10f4fc8d1" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.018">
+    <testcase name="Responde 200" time="0.018" classname="3UsuariosReactivarUsuarioPatch"/>
+  </testsuite>
+  <testsuite name="3. 👤 Usuarios / Usuario reactivado entra de nuevo → 200" id="214d215e-52cb-492d-9eb2-caf2776d4eef" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.010">
+    <testcase name="Responde 200" time="0.010" classname="3UsuariosUsuarioReactivadoEntraDeNuevo200"/>
+  </testsuite>
+  <testsuite name="4. 📋 Encuesta en borrador / Crear Encuesta" id="a44b5b18-496b-4b00-b556-3ecf9342180a" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.020">
+    <testcase name="Responde 201" time="0.020" classname="4EncuestaEnBorradorCrearEncuesta"/>
+  </testsuite>
+  <testsuite name="4. 📋 Encuesta en borrador / Obtener Encuesta por ID (con preguntas y opciones)" id="78c23125-e373-4183-aff2-23ce41b5f133" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.015">
+    <testcase name="Responde 200" time="0.015" classname="4EncuestaEnBorradorObtenerEncuestaPorIdConPreguntasYOpciones"/>
+    <testcase name="Nace como borrador (status 2)" time="0.015" classname="4EncuestaEnBorradorObtenerEncuestaPorIdConPreguntasYOpciones"/>
+  </testsuite>
+  <testsuite name="4. 📋 Encuesta en borrador / Obtener Encuestas por Creador (GET /users/:userId/surveys)" id="bbeeab59-7c24-4d9e-990e-08bf980369f6" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.009">
+    <testcase name="Responde 200" time="0.009" classname="4EncuestaEnBorradorObtenerEncuestasPorCreadorGetUsersUserIdSurveys"/>
+    <testcase name="Devuelve una lista" time="0.009" classname="4EncuestaEnBorradorObtenerEncuestasPorCreadorGetUsersUserIdSurveys"/>
+  </testsuite>
+  <testsuite name="4. 📋 Encuesta en borrador / Actualizar Encuesta" id="5ea66280-dcbf-433f-a0e6-a0d61a296359" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.020">
+    <testcase name="Responde 200" time="0.020" classname="4EncuestaEnBorradorActualizarEncuesta"/>
+  </testsuite>
+  <testsuite name="4. 📋 Encuesta en borrador / Crear encuesta sin título → 400" id="0e4f6725-41a1-4f60-81d8-a2ec31bb97b9" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.011">
+    <testcase name="Responde 400" time="0.011" classname="4EncuestaEnBorradorCrearEncuestaSinTitulo400"/>
+    <testcase name="Error en JSON con mensaje" time="0.011" classname="4EncuestaEnBorradorCrearEncuestaSinTitulo400"/>
+  </testsuite>
+  <testsuite name="4. 📋 Encuesta en borrador / Título de más de 200 caracteres → 400" id="77811565-332e-4889-a0d3-b9c229d3f4a4" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.012">
+    <testcase name="Responde 400" time="0.012" classname="4EncuestaEnBorradorTituloDeMasDe200Caracteres400"/>
+    <testcase name="Error en JSON con mensaje" time="0.012" classname="4EncuestaEnBorradorTituloDeMasDe200Caracteres400"/>
+  </testsuite>
+  <testsuite name="4. 📋 Encuesta en borrador / Fecha de cierre en el pasado → 400" id="ba669ffb-5831-4ceb-a52d-f4c101056a90" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.012">
+    <testcase name="Responde 400" time="0.012" classname="4EncuestaEnBorradorFechaDeCierreEnElPasado400"/>
+    <testcase name="Error en JSON con mensaje" time="0.012" classname="4EncuestaEnBorradorFechaDeCierreEnElPasado400"/>
+  </testsuite>
+  <testsuite name="4. 📋 Encuesta en borrador / Estudiante no puede crear encuestas → 403" id="a27964c4-98fd-4129-82b4-34639ecd2981" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="Responde 403" time="0.010" classname="4EncuestaEnBorradorEstudianteNoPuedeCrearEncuestas403"/>
+    <testcase name="Error en JSON con mensaje" time="0.010" classname="4EncuestaEnBorradorEstudianteNoPuedeCrearEncuestas403"/>
+  </testsuite>
+  <testsuite name="4. 📋 Encuesta en borrador / Encuesta con ID inválido → 400" id="7699b4ad-77b6-4db4-b1e2-d4f737f7c853" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="Responde 400" time="0.008" classname="4EncuestaEnBorradorEncuestaConIdInvalido400"/>
+    <testcase name="Error en JSON con mensaje" time="0.008" classname="4EncuestaEnBorradorEncuestaConIdInvalido400"/>
+  </testsuite>
+  <testsuite name="4. 📋 Encuesta en borrador / Encuesta inexistente → 404" id="f68ce65b-4db4-4e4d-941a-a3bfb1412bb5" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.011">
+    <testcase name="Responde 404" time="0.011" classname="4EncuestaEnBorradorEncuestaInexistente404"/>
+    <testcase name="Error en JSON con mensaje" time="0.011" classname="4EncuestaEnBorradorEncuestaInexistente404"/>
+  </testsuite>
+  <testsuite name="4. 📋 Encuesta en borrador / Estudiante no ve borradores → 404" id="21fc0662-d622-42b5-95a0-992a0b42350b" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.007">
+    <testcase name="Responde 404" time="0.007" classname="4EncuestaEnBorradorEstudianteNoVeBorradores404"/>
+    <testcase name="Error en JSON con mensaje" time="0.007" classname="4EncuestaEnBorradorEstudianteNoVeBorradores404"/>
+  </testsuite>
+  <testsuite name="5. ❓ Preguntas (solo en borrador) / Crear Pregunta de Selección Múltiple con Opciones" id="efdb70b2-3efc-4ac8-9a51-7ea9e75795a3" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.021">
+    <testcase name="Responde 201" time="0.021" classname="5PreguntasSoloEnBorradorCrearPreguntaDeSeleccionMultipleConOpciones"/>
+  </testsuite>
+  <testsuite name="5. ❓ Preguntas (solo en borrador) / Crear Pregunta Abierta" id="8eabeb7d-e0a5-4e98-b411-2e7debda3000" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.016">
+    <testcase name="Responde 201" time="0.016" classname="5PreguntasSoloEnBorradorCrearPreguntaAbierta"/>
+  </testsuite>
+  <testsuite name="5. ❓ Preguntas (solo en borrador) / Crear Pregunta Temporal (para probar la baja lógica)" id="cb947645-b42a-40b8-bdd5-3035fd3c42c6" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.012">
+    <testcase name="Responde 201" time="0.012" classname="5PreguntasSoloEnBorradorCrearPreguntaTemporalParaProbarLaBajaLogica"/>
+  </testsuite>
+  <testsuite name="5. ❓ Preguntas (solo en borrador) / Crear pregunta indicando la encuesta en el cuerpo (POST /questions) → 201" id="d77e0790-9592-4f6f-bac9-1c7ca4b6e9c3" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.022">
+    <testcase name="Responde 201" time="0.022" classname="5PreguntasSoloEnBorradorCrearPreguntaIndicandoLaEncuestaEnElCuerpoPostQuestions201"/>
+  </testsuite>
+  <testsuite name="5. ❓ Preguntas (solo en borrador) / Listar Preguntas de una Encuesta" id="59c09788-4a38-45f5-9946-f2ee14ae5157" timestamp="2026-12-02T04:23:02.333Z" tests="3" failures="0" errors="0" time="0.015">
+    <testcase name="Responde 200" time="0.015" classname="5PreguntasSoloEnBorradorListarPreguntasDeUnaEncuesta"/>
+    <testcase name="Devuelve una lista" time="0.015" classname="5PreguntasSoloEnBorradorListarPreguntasDeUnaEncuesta"/>
+    <testcase name="Tiene las 3 preguntas creadas" time="0.015" classname="5PreguntasSoloEnBorradorListarPreguntasDeUnaEncuesta"/>
+  </testsuite>
+  <testsuite name="5. ❓ Preguntas (solo en borrador) / Obtener Pregunta por ID" id="8fc344c2-57c2-443a-aa94-a3d8fbcfc7c7" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.012">
+    <testcase name="Responde 200" time="0.012" classname="5PreguntasSoloEnBorradorObtenerPreguntaPorId"/>
+    <testcase name="Trae sus opciones" time="0.012" classname="5PreguntasSoloEnBorradorObtenerPreguntaPorId"/>
+  </testsuite>
+  <testsuite name="5. ❓ Preguntas (solo en borrador) / Actualizar Pregunta" id="2e578be3-853e-4dc9-a2b7-3c55416bc247" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.027">
+    <testcase name="Responde 200" time="0.027" classname="5PreguntasSoloEnBorradorActualizarPregunta"/>
+  </testsuite>
+  <testsuite name="5. ❓ Preguntas (solo en borrador) / Inactivar Pregunta (Baja lógica)" id="946b610a-e65b-49b6-9327-6bd0d91bdf4c" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.036">
+    <testcase name="Responde 200" time="0.036" classname="5PreguntasSoloEnBorradorInactivarPreguntaBajaLogica"/>
+  </testsuite>
+  <testsuite name="5. ❓ Preguntas (solo en borrador) / Reactivar Pregunta" id="6d54ffbe-0b81-47ab-8329-32fc8a60ed3a" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.019">
+    <testcase name="Responde 200" time="0.019" classname="5PreguntasSoloEnBorradorReactivarPregunta"/>
+  </testsuite>
+  <testsuite name="5. ❓ Preguntas (solo en borrador) / Eliminar Pregunta (DELETE lógico)" id="a1b2b739-e95e-4900-9940-9a2014647ce5" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.017">
+    <testcase name="Responde 200" time="0.017" classname="5PreguntasSoloEnBorradorEliminarPreguntaDeleteLogico"/>
+  </testsuite>
+  <testsuite name="5. ❓ Preguntas (solo en borrador) / Tipo de pregunta inválido → 400" id="2161744c-883f-4a75-b854-963a4a514290" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.007">
+    <testcase name="Responde 400" time="0.007" classname="5PreguntasSoloEnBorradorTipoDePreguntaInvalido400"/>
+    <testcase name="Error en JSON con mensaje" time="0.007" classname="5PreguntasSoloEnBorradorTipoDePreguntaInvalido400"/>
+  </testsuite>
+  <testsuite name="5. ❓ Preguntas (solo en borrador) / Pregunta sin texto → 400" id="119a6e94-4de1-453a-b143-321e600074c7" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="Responde 400" time="0.010" classname="5PreguntasSoloEnBorradorPreguntaSinTexto400"/>
+    <testcase name="Error en JSON con mensaje" time="0.010" classname="5PreguntasSoloEnBorradorPreguntaSinTexto400"/>
+  </testsuite>
+  <testsuite name="5. ❓ Preguntas (solo en borrador) / Estudiante no puede crear preguntas → 403" id="4aacb10a-7b84-4516-981b-bf74ad922a20" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.008">
+    <testcase name="Responde 403" time="0.008" classname="5PreguntasSoloEnBorradorEstudianteNoPuedeCrearPreguntas403"/>
+    <testcase name="Error en JSON con mensaje" time="0.008" classname="5PreguntasSoloEnBorradorEstudianteNoPuedeCrearPreguntas403"/>
+  </testsuite>
+  <testsuite name="5. ❓ Preguntas (solo en borrador) / Pregunta inexistente → 404" id="f9429427-a3bb-4b1f-b2cf-f6a7f3316f50" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="Responde 404" time="0.010" classname="5PreguntasSoloEnBorradorPreguntaInexistente404"/>
+    <testcase name="Error en JSON con mensaje" time="0.010" classname="5PreguntasSoloEnBorradorPreguntaInexistente404"/>
+  </testsuite>
+  <testsuite name="6. 🔘 Opciones de Respuesta (solo en borrador) / Crear Opción de Respuesta para una Pregunta" id="65266f76-9fe4-494d-8224-781d23309bc6" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.025">
+    <testcase name="Responde 201" time="0.025" classname="6OpcionesDeRespuestaSoloEnBorradorCrearOpcionDeRespuestaParaUnaPregunta"/>
+  </testsuite>
+  <testsuite name="6. 🔘 Opciones de Respuesta (solo en borrador) / Crear opción indicando la pregunta en el cuerpo (POST /options) → 201" id="0bbedd0f-4898-4307-8eda-a1f85a292178" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.035">
+    <testcase name="Responde 201" time="0.035" classname="6OpcionesDeRespuestaSoloEnBorradorCrearOpcionIndicandoLaPreguntaEnElCuerpoPostOptions201"/>
+  </testsuite>
+  <testsuite name="6. 🔘 Opciones de Respuesta (solo en borrador) / Listar Opciones de una Pregunta" id="65fd8505-75dc-45de-a31a-195c6aa270d0" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.013">
+    <testcase name="Responde 200" time="0.013" classname="6OpcionesDeRespuestaSoloEnBorradorListarOpcionesDeUnaPregunta"/>
+    <testcase name="Devuelve una lista" time="0.013" classname="6OpcionesDeRespuestaSoloEnBorradorListarOpcionesDeUnaPregunta"/>
+  </testsuite>
+  <testsuite name="6. 🔘 Opciones de Respuesta (solo en borrador) / Obtener Opción por ID" id="c882ed0e-5c36-4092-b52d-45cbc44eff11" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.011">
+    <testcase name="Responde 200" time="0.011" classname="6OpcionesDeRespuestaSoloEnBorradorObtenerOpcionPorId"/>
+  </testsuite>
+  <testsuite name="6. 🔘 Opciones de Respuesta (solo en borrador) / Actualizar Opción" id="e1c4ff92-b529-4d87-99f9-421c2b4717ee" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.022">
+    <testcase name="Responde 200" time="0.022" classname="6OpcionesDeRespuestaSoloEnBorradorActualizarOpcion"/>
+  </testsuite>
+  <testsuite name="6. 🔘 Opciones de Respuesta (solo en borrador) / Inactivar Opción (Baja lógica)" id="28d9a74a-8c3c-4e94-8f0d-d08ec4071596" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.017">
+    <testcase name="Responde 200" time="0.017" classname="6OpcionesDeRespuestaSoloEnBorradorInactivarOpcionBajaLogica"/>
+  </testsuite>
+  <testsuite name="6. 🔘 Opciones de Respuesta (solo en borrador) / Reactivar Opción" id="7e0a6dfc-29ef-4c12-a79e-7ee98f642786" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.038">
+    <testcase name="Responde 200" time="0.038" classname="6OpcionesDeRespuestaSoloEnBorradorReactivarOpcion"/>
+  </testsuite>
+  <testsuite name="6. 🔘 Opciones de Respuesta (solo en borrador) / Eliminar Opción (DELETE lógico)" id="8d0c0a0b-285d-4715-9bfa-867ec6a59670" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.025">
+    <testcase name="Responde 200" time="0.025" classname="6OpcionesDeRespuestaSoloEnBorradorEliminarOpcionDeleteLogico"/>
+  </testsuite>
+  <testsuite name="6. 🔘 Opciones de Respuesta (solo en borrador) / Opción sin texto → 400" id="f56cb19c-841d-4783-8f60-e86fd2732bb1" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.011">
+    <testcase name="Responde 400" time="0.011" classname="6OpcionesDeRespuestaSoloEnBorradorOpcionSinTexto400"/>
+    <testcase name="Error en JSON con mensaje" time="0.011" classname="6OpcionesDeRespuestaSoloEnBorradorOpcionSinTexto400"/>
+  </testsuite>
+  <testsuite name="6. 🔘 Opciones de Respuesta (solo en borrador) / Estudiante no puede crear opciones → 403" id="19eaf734-62a0-44f2-8c8b-500152311f01" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="Responde 403" time="0.010" classname="6OpcionesDeRespuestaSoloEnBorradorEstudianteNoPuedeCrearOpciones403"/>
+    <testcase name="Error en JSON con mensaje" time="0.010" classname="6OpcionesDeRespuestaSoloEnBorradorEstudianteNoPuedeCrearOpciones403"/>
+  </testsuite>
+  <testsuite name="6. 🔘 Opciones de Respuesta (solo en borrador) / Opción inexistente → 404" id="0e77f4fd-6f6f-44a4-aea8-abe6dc82404e" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.011">
+    <testcase name="Responde 404" time="0.011" classname="6OpcionesDeRespuestaSoloEnBorradorOpcionInexistente404"/>
+    <testcase name="Error en JSON con mensaje" time="0.011" classname="6OpcionesDeRespuestaSoloEnBorradorOpcionInexistente404"/>
+  </testsuite>
+  <testsuite name="7. 🚀 Publicar / Obtener IDs para responder" id="33077bcb-602a-4359-9e01-8e11b9f383af" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.014">
+    <testcase name="Status 200" time="0.014" classname="7PublicarObtenerIDsParaResponder"/>
+  </testsuite>
+  <testsuite name="7. 🚀 Publicar / Publicar Encuesta (Activar)" id="327004f4-c42a-48de-a28e-ba806bfb65ae" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.020">
+    <testcase name="Responde 200" time="0.020" classname="7PublicarPublicarEncuestaActivar"/>
+  </testsuite>
+  <testsuite name="7. 🚀 Publicar / Volver a borrador (solo sin respuestas)" id="69ad4b65-3a59-484b-84e4-2231d1546b6b" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.011">
+    <testcase name="Responde 200" time="0.011" classname="7PublicarVolverABorradorSoloSinRespuestas"/>
+  </testsuite>
+  <testsuite name="7. 🚀 Publicar / Publicar Encuesta de nuevo" id="d727a665-6a81-4cb1-8eac-4d567db6dc45" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.017">
+    <testcase name="Responde 200" time="0.017" classname="7PublicarPublicarEncuestaDeNuevo"/>
+  </testsuite>
+  <testsuite name="7. 🚀 Publicar / La encuesta quedó publicada (status 1)" id="d6a5abf5-e440-4c1e-827a-336066e5baf0" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.016">
+    <testcase name="Responde 200" time="0.016" classname="7PublicarLaEncuestaQuedoPublicadaStatus1"/>
+    <testcase name="status 1" time="0.016" classname="7PublicarLaEncuestaQuedoPublicadaStatus1"/>
+  </testsuite>
+  <testsuite name="7. 🚀 Publicar / Encuesta publicada no se edita → 400" id="5025af2b-fd6c-4a87-974f-676d345d271d" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.015">
+    <testcase name="Responde 400" time="0.015" classname="7PublicarEncuestaPublicadaNoSeEdita400"/>
+    <testcase name="Error en JSON con mensaje" time="0.015" classname="7PublicarEncuestaPublicadaNoSeEdita400"/>
+  </testsuite>
+  <testsuite name="7. 🚀 Publicar / Encuesta publicada no acepta preguntas → 400" id="42b5ec0a-f425-4647-a2b8-3cd9071b1ce4" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.016">
+    <testcase name="Responde 400" time="0.016" classname="7PublicarEncuestaPublicadaNoAceptaPreguntas400"/>
+    <testcase name="Error en JSON con mensaje" time="0.016" classname="7PublicarEncuestaPublicadaNoAceptaPreguntas400"/>
+  </testsuite>
+  <testsuite name="7. 🚀 Publicar / Estudiante ve la encuesta publicada → 200" id="b1638ca3-55ac-4c07-b9a8-2916fffaa98e" timestamp="2026-12-02T04:23:02.333Z" tests="3" failures="0" errors="0" time="0.016">
+    <testcase name="Responde 200" time="0.016" classname="7PublicarEstudianteVeLaEncuestaPublicada200"/>
+    <testcase name="Trae preguntas" time="0.016" classname="7PublicarEstudianteVeLaEncuestaPublicada200"/>
+    <testcase name="Sin datos internos" time="0.016" classname="7PublicarEstudianteVeLaEncuestaPublicada200"/>
+  </testsuite>
+  <testsuite name="7. 🚀 Publicar / Obtener Todas las Encuestas (Activas)" id="ecea3bc7-7996-4c5d-8c98-d753895a66b0" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.013">
+    <testcase name="Responde 200" time="0.013" classname="7PublicarObtenerTodasLasEncuestasActivas"/>
+    <testcase name="Devuelve una lista" time="0.013" classname="7PublicarObtenerTodasLasEncuestasActivas"/>
+  </testsuite>
+  <testsuite name="7. 🚀 Publicar / Estudiante la ve en su lista → 200" id="da8fa638-6c72-4f7e-b3af-d97cddde44fd" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.014">
+    <testcase name="Responde 200" time="0.014" classname="7PublicarEstudianteLaVeEnSuLista200"/>
+    <testcase name="Incluye la encuesta publicada" time="0.014" classname="7PublicarEstudianteLaVeEnSuLista200"/>
+  </testsuite>
+  <testsuite name="8. 📝 Respuestas y Estadísticas / Responder sin la pregunta obligatoria → 400" id="1eefa930-b7bc-4a2e-8d58-b4bd0a1a1e12" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.017">
+    <testcase name="Responde 400" time="0.017" classname="8RespuestasYEstadisticasResponderSinLaPreguntaObligatoria400"/>
+    <testcase name="Error en JSON con mensaje" time="0.017" classname="8RespuestasYEstadisticasResponderSinLaPreguntaObligatoria400"/>
+  </testsuite>
+  <testsuite name="8. 📝 Respuestas y Estadísticas / Responder una encuesta inexistente → 404" id="134bbc47-00c0-4e5c-9daa-dc9bcf403a9a" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.014">
+    <testcase name="Responde 404" time="0.014" classname="8RespuestasYEstadisticasResponderUnaEncuestaInexistente404"/>
+    <testcase name="Error en JSON con mensaje" time="0.014" classname="8RespuestasYEstadisticasResponderUnaEncuestaInexistente404"/>
+  </testsuite>
+  <testsuite name="8. 📝 Respuestas y Estadísticas / Enviar Respuestas de Encuesta" id="679d498b-5782-4598-b257-c5ada83d1ba9" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.017">
+    <testcase name="Responde 201" time="0.017" classname="8RespuestasYEstadisticasEnviarRespuestasDeEncuesta"/>
+  </testsuite>
+  <testsuite name="8. 📝 Respuestas y Estadísticas / Estudiante responde la encuesta → 201" id="d12f3e8b-3eb6-4510-a721-bced80e65e69" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.028">
+    <testcase name="Responde 201" time="0.028" classname="8RespuestasYEstadisticasEstudianteRespondeLaEncuesta201"/>
+  </testsuite>
+  <testsuite name="8. 📝 Respuestas y Estadísticas / Responder dos veces → 409" id="c3534bf6-3108-4fec-b9a7-663c9619e5e2" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.015">
+    <testcase name="Responde 409" time="0.015" classname="8RespuestasYEstadisticasResponderDosVeces409"/>
+    <testcase name="Error en JSON con mensaje" time="0.015" classname="8RespuestasYEstadisticasResponderDosVeces409"/>
+  </testsuite>
+  <testsuite name="8. 📝 Respuestas y Estadísticas / Con respuestas ya no vuelve a borrador → 400" id="c113849a-080a-4272-af44-b92e4aa82bfa" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="Responde 400" time="0.010" classname="8RespuestasYEstadisticasConRespuestasYaNoVuelveABorrador400"/>
+    <testcase name="Error en JSON con mensaje" time="0.010" classname="8RespuestasYEstadisticasConRespuestasYaNoVuelveABorrador400"/>
+  </testsuite>
+  <testsuite name="8. 📝 Respuestas y Estadísticas / Mis respuestas (usuario de la sesión)" id="cd742c8c-b96f-491b-805f-4134a2a6a33a" timestamp="2026-12-02T04:23:02.333Z" tests="3" failures="0" errors="0" time="0.019">
+    <testcase name="Responde 200" time="0.019" classname="8RespuestasYEstadisticasMisRespuestasUsuarioDeLaSesion"/>
+    <testcase name="Devuelve una lista" time="0.019" classname="8RespuestasYEstadisticasMisRespuestasUsuarioDeLaSesion"/>
+    <testcase name="Incluye la encuesta respondida" time="0.019" classname="8RespuestasYEstadisticasMisRespuestasUsuarioDeLaSesion"/>
+  </testsuite>
+  <testsuite name="8. 📝 Respuestas y Estadísticas / Mis respuestas del estudiante → 200" id="ef7f3b3e-2d73-4064-b020-5773c5dd4b38" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.014">
+    <testcase name="Responde 200" time="0.014" classname="8RespuestasYEstadisticasMisRespuestasDelEstudiante200"/>
+    <testcase name="Incluye la encuesta respondida" time="0.014" classname="8RespuestasYEstadisticasMisRespuestasDelEstudiante200"/>
+  </testsuite>
+  <testsuite name="8. 📝 Respuestas y Estadísticas / Consultar Respuestas Detalladas de la Encuesta" id="561aefca-e12f-4fb4-900f-652ee09014e9" timestamp="2026-12-02T04:23:02.333Z" tests="3" failures="0" errors="0" time="0.016">
+    <testcase name="Responde 200" time="0.016" classname="8RespuestasYEstadisticasConsultarRespuestasDetalladasDeLaEncuesta"/>
+    <testcase name="Devuelve una lista" time="0.016" classname="8RespuestasYEstadisticasConsultarRespuestasDetalladasDeLaEncuesta"/>
+    <testcase name="Tiene las dos respuestas" time="0.016" classname="8RespuestasYEstadisticasConsultarRespuestasDetalladasDeLaEncuesta"/>
+  </testsuite>
+  <testsuite name="8. 📝 Respuestas y Estadísticas / Consultar Estadísticas y Métricas Consolidadas (GET /surveys/:id/statistics)" id="ac6cf1f6-f495-4a24-9e33-1ab4f8a0beae" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.020">
+    <testcase name="Responde 200" time="0.020" classname="8RespuestasYEstadisticasConsultarEstadisticasYMetricasConsolidadasGetSurveysIdStatistics"/>
+    <testcase name="Devuelve un reporte" time="0.020" classname="8RespuestasYEstadisticasConsultarEstadisticasYMetricasConsolidadasGetSurveysIdStatistics"/>
+  </testsuite>
+  <testsuite name="8. 📝 Respuestas y Estadísticas / Estudiante no ve estadísticas → 403" id="982d3c32-877a-4ddf-abe0-a94b559f874a" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="Responde 403" time="0.010" classname="8RespuestasYEstadisticasEstudianteNoVeEstadisticas403"/>
+    <testcase name="Error en JSON con mensaje" time="0.010" classname="8RespuestasYEstadisticasEstudianteNoVeEstadisticas403"/>
+  </testsuite>
+  <testsuite name="8. 📝 Respuestas y Estadísticas / Filtro de fecha inválido → 400" id="57b17e27-f0b5-41a6-9cae-fdfaa1b919a5" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.010">
+    <testcase name="Responde 400" time="0.010" classname="8RespuestasYEstadisticasFiltroDeFechaInvalido400"/>
+    <testcase name="Error en JSON con mensaje" time="0.010" classname="8RespuestasYEstadisticasFiltroDeFechaInvalido400"/>
+  </testsuite>
+  <testsuite name="8. 📝 Respuestas y Estadísticas / Listar estudiantes activos (GET /users/students)" id="0e041b71-6177-444c-8ec2-454303b8c6ec" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.011">
+    <testcase name="Status 200" time="0.011" classname="8RespuestasYEstadisticasListarEstudiantesActivosGetUsersStudents"/>
+    <testcase name="Solo id, nombre y correo" time="0.011" classname="8RespuestasYEstadisticasListarEstudiantesActivosGetUsersStudents"/>
+  </testsuite>
+  <testsuite name="8. 📝 Respuestas y Estadísticas / Estudiante no lista estudiantes → 403" id="7a2b9255-205f-44bd-804d-cf5f303a63b2" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.011">
+    <testcase name="Responde 403" time="0.011" classname="8RespuestasYEstadisticasEstudianteNoListaEstudiantes403"/>
+    <testcase name="Error en JSON con mensaje" time="0.011" classname="8RespuestasYEstadisticasEstudianteNoListaEstudiantes403"/>
+  </testsuite>
+  <testsuite name="8. 📝 Respuestas y Estadísticas / Dashboard de un estudiante (GET /students/:studentId/dashboard)" id="40e4591d-2288-4efe-be6c-f52e54182627" timestamp="2026-12-02T04:23:02.333Z" tests="4" failures="0" errors="0" time="0.055">
+    <testcase name="Responde 200" time="0.055" classname="8RespuestasYEstadisticasDashboardDeUnEstudianteGetStudentsStudentIdDashboard"/>
+    <testcase name="Trae respondidas y pendientes" time="0.055" classname="8RespuestasYEstadisticasDashboardDeUnEstudianteGetStudentsStudentIdDashboard"/>
+    <testcase name="La encuesta aparece como respondida" time="0.055" classname="8RespuestasYEstadisticasDashboardDeUnEstudianteGetStudentsStudentIdDashboard"/>
+  </testsuite>
+  <testsuite name="8. 📝 Respuestas y Estadísticas / Estudiante no ve dashboards → 403" id="2efc882d-0151-4946-88b8-64efc66eae69" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.022">
+    <testcase name="Responde 403" time="0.022" classname="8RespuestasYEstadisticasEstudianteNoVeDashboards403"/>
+    <testcase name="Error en JSON con mensaje" time="0.022" classname="8RespuestasYEstadisticasEstudianteNoVeDashboards403"/>
+  </testsuite>
+  <testsuite name="8. 📝 Respuestas y Estadísticas / Dashboard con ID inválido → 400" id="b8074f6c-2ba4-4e98-8919-6b550e39efd5" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.009">
+    <testcase name="Responde 400" time="0.009" classname="8RespuestasYEstadisticasDashboardConIdInvalido400"/>
+    <testcase name="Error en JSON con mensaje" time="0.009" classname="8RespuestasYEstadisticasDashboardConIdInvalido400"/>
+  </testsuite>
+  <testsuite name="8. 📝 Respuestas y Estadísticas / Dashboard del administrador → 404" id="4a15c1c3-82e9-4b74-b64b-0ea06538da23" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.007">
+    <testcase name="Responde 404" time="0.007" classname="8RespuestasYEstadisticasDashboardDelAdministrador404"/>
+    <testcase name="Error en JSON con mensaje" time="0.007" classname="8RespuestasYEstadisticasDashboardDelAdministrador404"/>
+  </testsuite>
+  <testsuite name="9. 🗄️ Cierre de la encuesta / Inactivar Encuesta (Baja lógica)" id="d442d5ea-6963-4d0d-9a59-9f80725857ca" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.026">
+    <testcase name="Responde 200" time="0.026" classname="9CierreDeLaEncuestaInactivarEncuestaBajaLogica"/>
+  </testsuite>
+  <testsuite name="9. 🗄️ Cierre de la encuesta / Estudiante no ve la encuesta inactiva → 404" id="03e14236-9942-4952-ab10-27700ec1f607" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.015">
+    <testcase name="Responde 404" time="0.015" classname="9CierreDeLaEncuestaEstudianteNoVeLaEncuestaInactiva404"/>
+    <testcase name="Error en JSON con mensaje" time="0.015" classname="9CierreDeLaEncuestaEstudianteNoVeLaEncuestaInactiva404"/>
+  </testsuite>
+  <testsuite name="9. 🗄️ Cierre de la encuesta / Encuesta inactiva no recibe respuestas → 400" id="39771b9a-9384-4d48-995a-82ad3c129290" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.015">
+    <testcase name="Responde 400" time="0.015" classname="9CierreDeLaEncuestaEncuestaInactivaNoRecibeRespuestas400"/>
+    <testcase name="Error en JSON con mensaje" time="0.015" classname="9CierreDeLaEncuestaEncuestaInactivaNoRecibeRespuestas400"/>
+  </testsuite>
+  <testsuite name="9. 🗄️ Cierre de la encuesta / Reactivar Encuesta" id="034daab0-dbf1-4aa0-b5c8-0aee2fa84534" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.020">
+    <testcase name="Responde 200" time="0.020" classname="9CierreDeLaEncuestaReactivarEncuesta"/>
+  </testsuite>
+  <testsuite name="9. 🗄️ Cierre de la encuesta / Eliminar Encuesta (DELETE lógico)" id="3488f114-cd20-45ee-bcb6-9c49c463038f" timestamp="2026-12-02T04:23:02.333Z" tests="1" failures="0" errors="0" time="0.014">
+    <testcase name="Responde 200" time="0.014" classname="9CierreDeLaEncuestaEliminarEncuestaDeleteLogico"/>
+  </testsuite>
+  <testsuite name="9. 🗄️ Cierre de la encuesta / Baja lógica: la encuesta sigue guardada (status 0)" id="17abb358-8c4a-4e8b-a207-df0954d8586a" timestamp="2026-12-02T04:23:02.333Z" tests="2" failures="0" errors="0" time="0.021">
+    <testcase name="Responde 200" time="0.021" classname="9CierreDeLaEncuestaBajaLogicaLaEncuestaSigueGuardadaStatus0"/>
+    <testcase name="status 0, sin borrado físico" time="0.021" classname="9CierreDeLaEncuestaBajaLogicaLaEncuestaSigueGuardadaStatus0"/>
+  </testsuite>
+</testsuites>

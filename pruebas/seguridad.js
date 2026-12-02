@@ -166,6 +166,7 @@ async function main() {
     ["GET", `/questions/${esc.questionId}/options`], ["GET", `/options/${opt}`], ["POST", `/questions/${qBorrador.questionId}/options`], ["POST", "/options"], ["PUT", `/options/${opt}`],
     ["PATCH", `/options/${opt}/deactivate`], ["PATCH", `/options/${opt}/activate`], ["DELETE", `/options/${opt}`],
     ["GET", `/surveys/${pub}/responses`], ["GET", `/surveys/${pub}/statistics`],
+    ["GET", "/users/students"], ["GET", `/students/${aId}/dashboard`], ["GET", `/students/${bId}/dashboard`],
   ];
   const conSesion = [
     ["GET", "/users/me"], ["GET", "/users/me/responses"], ["GET", `/users/${aId}`], ["PUT", `/users/${aId}`], ["PATCH", `/users/${aId}`],
@@ -222,6 +223,10 @@ async function main() {
   for (const ataque of ["1 OR 1=1", "1;DROP TABLE users", "' OR '1'='1", "../../etc/passwd", "1%00", "0", "-1", "1e3", "0x10", "99999999999", "1.5", "NaN"]) {
     const r1 = await http("GET", `/surveys/${encodeURIComponent(ataque)}`, { token: admin.token });
     prueba(`ID hostil '${ataque}' -> 400`, r1.s === 400 && sinFuga(r1), r1.s);
+  }
+  for (const ataque of ["1 OR 1=1", "' OR '1'='1", "0", "-1", "1.5", "99999999999", "abc"]) {
+    const r1 = await http("GET", `/students/${encodeURIComponent(ataque)}/dashboard`, { token: admin.token });
+    prueba(`ID hostil de persona '${ataque}' -> 400`, r1.s === 400 && sinFuga(r1), r1.s);
   }
   for (const ataque of ["' OR 1=1 --", "a@x.co' OR '1'='1", "a\u0000@x.co"]) {
     const r1 = await http("GET", `/users/email/${encodeURIComponent(ataque)}`, { token: admin.token });
@@ -282,6 +287,19 @@ async function main() {
   const simultaneos = await Promise.all([1, 2, 3, 4, 5, 6].map(() => envia(pub, buena, b.token)));
   prueba("6 envios simultaneos: solo uno entra", simultaneos.filter((x) => x.s === 201).length === 1 && simultaneos.filter((x) => x.s === 409).length === 5, simultaneos.map((x) => x.s));
   prueba("no se responde dos veces", (await envia(pub, buena, b.token)).s === 409);
+
+  // Dashboard por persona
+  const estudiantes = (await http("GET", "/users/students", { token: admin.token })).json;
+  const idsEstudiantes = estudiantes.map((e) => e.id);
+  prueba("lista de estudiantes solo trae activos", idsEstudiantes.includes(aId) && idsEstudiantes.includes(bId) && !idsEstudiantes.includes(inactivoId) && !idsEstudiantes.includes(1), idsEstudiantes);
+  prueba("dashboard del admin -> 404", (await http("GET", "/students/1/dashboard", { token: admin.token })).s === 404);
+  prueba("dashboard de inactivo -> 404", (await http("GET", `/students/${inactivoId}/dashboard`, { token: admin.token })).s === 404);
+  prueba("dashboard inexistente -> 404", (await http("GET", "/students/2147483647/dashboard", { token: admin.token })).s === 404);
+  r = await http("GET", `/students/${bId}/dashboard`, { token: admin.token });
+  const respondidas = (r.json?.answeredSurveys ?? []).map((x) => x.surveyId);
+  const pendientes = (r.json?.pendingSurveys ?? []).map((x) => x.surveyId);
+  prueba("dashboard muestra lo respondido", r.s === 200 && respondidas.includes(pub) && r.json.answeredSurveys.every((x) => x.details.every((d) => d.questionText && typeof d.answer === "string")), r.text.slice(0, 200));
+  prueba("pendientes: solo publicadas sin responder", pendientes.includes(otra) && ![pub, borrador, inact].some((id) => pendientes.includes(id)), pendientes);
   prueba("publicada no se edita", (await http("PUT", `/surveys/${pub}`, { token: admin.token, body: { title: "Cambio" } })).s === 400);
   prueba("publicada no acepta preguntas", (await http("POST", `/surveys/${pub}/questions`, { token: admin.token, body: { questionText: "Nueva", questionType: "Abierta" } })).s === 400);
   prueba("con respuestas no vuelve a borrador", (await http("PATCH", `/surveys/${pub}/draft`, { token: admin.token })).s === 400);
@@ -337,6 +355,10 @@ async function main() {
   prueba("perfil sin secretos", !/firebase|password|hash/i.test(r.text), r.text);
   r = await http("GET", "/users", { token: admin.token });
   prueba("listado de usuarios sin secretos", !/firebase|password|hash/i.test(r.text));
+  r = await http("GET", "/users/students", { token: admin.token });
+  prueba("lista de estudiantes solo con id, nombre y correo", r.json.every((e) => Object.keys(e).sort().join() === "email,id,name"), r.json[0]);
+  r = await http("GET", `/students/${bId}/dashboard`, { token: admin.token });
+  prueba("dashboard por persona sin secretos", !/firebase|password|hash|roleId|status/i.test(r.text) && Object.keys(r.json.student).sort().join() === "email,id,name", r.json.student);
 
   // ---------- I. Límite de peticiones (siempre al final)
   titulo("I. Limite de peticiones");
