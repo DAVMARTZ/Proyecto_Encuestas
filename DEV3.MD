@@ -1,7 +1,7 @@
 # 📘 DEV3.MD — Manual Técnico Integral del Sistema de Encuestas
 
-> **Documento Oficial de Arquitectura, Dominio, Base de Datos, Flujos y API Reference.**  
-> Este documento consolida la arquitectura completa del proyecto, detallando cada capa, entidad, caso de uso, adaptador, flujo de comunicación y endpoint disponible en el backend.
+> **Documento Oficial de Arquitectura, Dominio, Base de Datos, Seguridad, Flujos y API Reference.**  
+> Este documento consolida el estado completo del proyecto (`Proyecto_Encuestas` + integración con `ProyectoEncuestas_Front`), detallando cada capa, entidad, caso de uso, adaptador, regla de negocio, flujo de comunicación y endpoint vigente.
 
 ---
 
@@ -12,49 +12,53 @@
 4. [Modelo de Base de Datos & Persistencia](#-modelo-de-base-de-datos--persistencia)
 5. [Estructura del Proyecto y Catálogo de Archivos](#-estructura-del-proyecto-y-catálogo-de-archivos)
 6. [Trazabilidad y Flujo de Comunicación](#-trazabilidad-y-flujo-de-comunicación)
-7. [Módulos del Negocio y CRUDs Implementados](#-módulos-del-negocio-y-cruds-implementados)
-8. [Catálogo Completo de Endpoints (API Reference)](#-catálogo-completo-de-endpoints-api-reference)
-9. [Guía de Pruebas con Postman y Entorno de Desarrollo](#-guía-de-pruebas-con-postman-y-entorno-de-desarrollo)
+7. [Módulos del Negocio y Reglas Implementadas](#-módulos-del-negocio-y-reglas-implementadas)
+8. [Seguridad, Middlewares y Contrato de Errores](#-seguridad-middlewares-y-contrato-de-errores)
+9. [Catálogo Completo de Endpoints (API Reference)](#-catálogo-completo-de-endpoints-api-reference)
+10. [Integración con el Frontend (`ProyectoEncuestas_Front`)](#-integración-con-el-frontend-proyectoencuestas_front)
+11. [Guía de Pruebas con Postman y Entorno de Desarrollo](#-guía-de-pruebas-con-postman-y-entorno-de-desarrollo)
 
 ---
 
 ## 🎯 Visión General del Proyecto
 
-El **Sistema de Gestión de Encuestas** es una plataforma backend RESTful diseñada para administrar el ciclo de vida completo de encuestas institucionales, académicas o empresariales.
+El **Sistema de Gestión de Encuestas** es una plataforma backend RESTful diseñada para administrar el ciclo de vida completo de encuestas institucionales, académicas o empresariales, desde su diseño en borrador hasta la analítica general e individual por estudiante.
 
 ### 👥 Actores y Roles del Negocio
-* **ADMIN (Administrador - `roleId: 1`):** Control total de la plataforma: gestión de roles y usuarios, diseño de encuestas (preguntas abiertas, escalas, selección múltiple) y acceso a resultados y estadísticas.
-* **STUDENT / ENCUESTADO (`roleId: 2`):** Con sesión iniciada consulta las encuestas publicadas y responde cada una una sola vez.
+* **ADMIN (Administrador — `roleId: 1`):** Control total de la plataforma: gestión de roles y usuarios, diseño y edición de encuestas en borrador, publicación/reactivación/inactivación, retorno a borrador (si no hay respuestas), consulta de respuestas detalladas, dashboard general de estadísticas y dashboard individual por estudiante.
+* **STUDENT / ENCUESTADO (`roleId: 2`):** Se registra e inicia sesión con Firebase, consulta encuestas publicadas y vigentes, responde cada encuesta una sola vez (incluyendo acceso por QR) y revisa su historial en "Mis respuestas".
 
 ### 🔄 Ciclo de Vida de una Encuesta
 ```mermaid
 stateDiagram-v2
-    [*] --> Borrador: POST /surveys (status 2)
-    Borrador --> Borrador: Editar encuesta, preguntas y opciones
-    Borrador --> Publicada: PATCH /surveys/:id/publish (status 1)
-    Publicada --> Publicada: POST /surveys/:id/responses
-    Borrador --> Inactiva: PATCH /surveys/:id/deactivate (status 0)
-    Publicada --> Inactiva: PATCH /surveys/:id/deactivate (status 0)
-    Publicada --> Borrador: PATCH /surveys/:id/draft (solo sin respuestas)
-    Inactiva --> Publicada: PATCH /surveys/:id/activate
+    [*] --> Borrador: POST /surveys (status = 2)
+    Borrador --> Borrador: Editar título/fecha/preguntas/opciones
+    Borrador --> Publicada: PATCH /surveys/:id/publish (status = 1)
+    Publicada --> Publicada: POST /surveys/:id/responses (1 vez por usuario)
+    Borrador --> Inactiva: PATCH /surveys/:id/deactivate (status = 0)
+    Publicada --> Inactiva: PATCH /surveys/:id/deactivate (status = 0)
+    Publicada --> Borrador: PATCH /surveys/:id/draft (solo si tiene 0 respuestas)
+    Inactiva --> Publicada: PATCH /surveys/:id/activate (status = 1)
 ```
 
 ---
 
 ## 🏛️ Principios de Arquitectura Hexagonal & SOLID
 
-La arquitectura hexagonal (**Ports & Adapters**) aísla completamente las reglas de negocio del framework web (Express), del ORM (TypeORM) y del motor de base de datos (PostgreSQL).
+La arquitectura hexagonal (**Ports & Adapters**) aísla completamente las reglas de negocio del framework web (Express), de Firebase, del ORM (TypeORM) y del motor de base de datos (PostgreSQL).
 
 ```mermaid
 flowchart TD
-    subgraph EXTERNO ["1. Mundo Exterior (Clientes HTTP / Postman / Frontend)"]
-        HTTP_REQ["Petición HTTP (JSON / Token Bearer)"]
+    subgraph EXTERNO ["1. Mundo Exterior (Clientes HTTP / Postman / Frontend Angular)"]
+        HTTP_REQ["Petición HTTP (JSON + Token Bearer de Firebase)"]
     end
 
     subgraph INFRAESTRUCTURA ["2. Capa de Infraestructura (src/infraestrucure)"]
-        MW["Middlewares (CORS, Auth Firebase, Role, Joi Validator)"]
+        SEC["securityMiddleware (Headers, Rate Limit, Null Bytes, CORS)"]
+        AUTH["authMiddleware (Firebase Admin + Usuario activo en BD)"]
+        ROLE["roleMiddleware (authorizeRole / authorizeSelfOrAdmin)"]
         ROUTER["Express Routes (*Routes.ts)"]
-        CONTROLLER["Controllers (*Controller.ts)"]
+        CONTROLLER["Controllers (*Controller.ts + parseId + Joi + sendError)"]
         ADAPTER["TypeORM Adapters (*Adapter.ts)"]
         ENTITIES["TypeORM Entities (*Entity.ts)"]
         DB[(PostgreSQL Database)]
@@ -69,8 +73,10 @@ flowchart TD
         MODELS["Modelos e Interfaces Puras"]
     end
 
-    HTTP_REQ --> MW
-    MW --> ROUTER
+    HTTP_REQ --> SEC
+    SEC --> AUTH
+    AUTH --> ROLE
+    ROLE --> ROUTER
     ROUTER --> CONTROLLER
     CONTROLLER --> APP_SERVICES
     APP_SERVICES --> PORTS
@@ -82,17 +88,18 @@ flowchart TD
 
 ### 💎 Aplicación de Principios SOLID
 1. **Single Responsibility Principle (SRP):**
-   - El *Controller* solo procesa parámetros HTTP y genera respuestas JSON.
-   - La clase *Application* orquesta exclusivamente reglas del dominio.
-   - El *Adapter* traduce entidades de TypeORM al modelo puro del dominio.
+   - El *Controller* valida formato HTTP (`parseId`, esquemas Joi) y delega respuestas/errores (`sendError`).
+   - La capa *Application* encapsula únicamente reglas de negocio y transiciones de estado.
+   - El *Adapter* traduce entre entidades ORM y objetos puros del dominio.
+   - Los middlewares transversales separan seguridad HTTP (`securityMiddleware`), autenticación (`authMiddleware`) y autorización (`roleMiddleware`).
 2. **Open/Closed Principle (OCP):**
-   - El dominio está abierto a la extensión mediante la implementación de nuevos adaptadores (por ejemplo, Mongo o MySQL) sin modificar la capa de aplicación.
+   - El dominio define contratos abiertos a extensión mediante nuevos adaptadores sin modificar la capa de aplicación.
 3. **Liskov Substitution Principle (LSP):**
-   - Cualquier adaptador implementa de forma íntegra las interfaces `*Port`, pudiendo reemplazarse sin alterar los casos de uso.
+   - Cada adaptador implementa íntegramente su `*Port` respetando tipos, precondiciones y poscondiciones.
 4. **Interface Segregation Principle (ISP):**
-   - Interfaces pequeñas y desacopladas: [UserPort.ts](file:///c:/Users/PC/Documents/WorkSpace/Proyecto_Encuestas/src/domain/UserPort.ts), [SurveyPort.ts](file:///c:/Users/PC/Documents/WorkSpace/Proyecto_Encuestas/src/domain/SurveyPort.ts), [QuestionPort.ts](file:///c:/Users/PC/Documents/WorkSpace/Proyecto_Encuestas/src/domain/QuestionPort.ts), [ResponseOptionPort.ts](file:///c:/Users/PC/Documents/WorkSpace/Proyecto_Encuestas/src/domain/ResponseOptionPort.ts), [RolePort.ts](file:///c:/Users/PC/Documents/WorkSpace/Proyecto_Encuestas/src/domain/RolePort.ts) y [SurveyResponsePort.ts](file:///c:/Users/PC/Documents/WorkSpace/Proyecto_Encuestas/src/domain/SurveyResponsePort.ts).
+   - Puertos dedicados por agregado ([`UserPort.ts`](src/domain/UserPort.ts), [`SurveyPort.ts`](src/domain/SurveyPort.ts), [`QuestionPort.ts`](src/domain/QuestionPort.ts), [`ResponseOptionPort.ts`](src/domain/ResponseOptionPort.ts), [`RolePort.ts`](src/domain/RolePort.ts), [`SurveyResponsePort.ts`](src/domain/SurveyResponsePort.ts)) y modelos ligeros como `SessionUser` y `StudentSummary` para evitar cargar datos pesados (como `avatarBase64`) en cada request.
 5. **Dependency Inversion Principle (DIP):**
-   - La capa de aplicación depende de abstracciones (`Port`), nunca de implementaciones concretas de base de datos o librerías externas.
+   - Toda la capa `src/application/` depende exclusivamente de interfaces de dominio (`*Port`), nunca de TypeORM ni de Express.
 
 ---
 
@@ -100,22 +107,24 @@ flowchart TD
 
 | Componente | Tecnología | Versión / Propósito |
 | :--- | :--- | :--- |
-| **Entorno de Ejecución** | Node.js | v20+ / TypeScript v5.8 |
-| **Framework HTTP** | Express.js | v4.21.2 |
-| **ORM & Persistencia** | TypeORM | v0.3.20 |
-| **Motor de Base de Datos** | PostgreSQL | v14+ con soporte para `BYTEA` y `TIMESTAMPTZ` |
-| **Validación de Payloads** | Joi | v17.13.3 (validaciones estrictas de esquemas) |
-| **Autenticación** | Firebase Authentication (`firebase-admin`) | v14 |
-| **Compresión de Archivos** | Node.js zlib | Gzip nivel 9 para optimización de avatares en BD |
-| **Compilación & Runner** | tsx & tsc | Ejecución ágil con TypeScript puro |
+| **Entorno de Ejecución** | Node.js / TypeScript | Node v20+ / TypeScript `^5.8.2` |
+| **Framework HTTP** | Express.js | `^4.21.2` |
+| **ORM & Persistencia** | TypeORM | `^0.3.20` (`synchronize: false`, `logging: false`) |
+| **Motor de Base de Datos** | PostgreSQL | v14+ (`SERIAL`, `BYTEA`, `TIMESTAMPTZ`, índices únicos parciales) |
+| **Validación de Payloads** | Joi | `^17.13.3` (variables de entorno, bodys y query params) |
+| **Autenticación** | Firebase Authentication (`firebase-admin`) | `^14.5.0` (verificación por `FIREBASE_PROJECT_ID`) |
+| **Compresión de Archivos** | Node.js `zlib` | Gzip nivel 9 para avatares en `BYTEA` |
+| **Runner de Desarrollo** | `tsx` | `^4.19.3` (`tsx watch src/index.ts`) |
 
 ---
 
 ## 🗄️ Modelo de Base de Datos & Persistencia
 
-El sistema implementa **identificadores numéricos enteros autoincrementales (`SERIAL / INT`)** y una política estricta de **baja lógica sin borrado físico**:
-- `status = 1`: Registro **ACTIVO**.
-- `status = 0`: Registro **INACTIVO** (dado de baja lógicamente).
+El sistema implementa **identificadores numéricos enteros autoincrementales (`SERIAL`)** y una política estricta de **baja lógica sin borrado físico**:
+- En tablas generales (`roles`, `users`, `questions`, `response_options`, `survey_responses`, `response_details`): `1 = ACTIVO`, `0 = INACTIVO`.
+- En `surveys`: `2 = BORRADOR` (por defecto), `1 = PUBLICADA`, `0 = INACTIVA`.
+- Regla de unicidad en respuestas: índice único parcial `uq_survey_response_user ON survey_responses(survey_id, user_id) WHERE status = 1`.
+- Scripts SQL disponibles: [`init_database.sql`](init_database.sql) (idempotente), [`ajuste_base_existente.sql`](ajuste_base_existente.sql) y [`ajuste_firebase.sql`](ajuste_firebase.sql).
 
 ### Diagrama Entidad-Relación (Mermaid)
 ```mermaid
@@ -141,8 +150,8 @@ erDiagram
         int user_id PK
         varchar name
         varchar email UK
-        varchar firebase_uid
-        varchar password_hash
+        varchar firebase_uid UK
+        varchar password_hash "nullable / en desuso"
         timestamptz created_at
         smallint status_user
         int role_id FK
@@ -156,14 +165,14 @@ erDiagram
         text description
         timestamptz created_at
         timestamptz close_date
-        smallint status
+        smallint status "0=Inactiva, 1=Publicada, 2=Borrador"
         int user_id FK
     }
 
     questions {
         int question_id PK
         text question_text
-        varchar question_type
+        varchar question_type "Escala | Abierta | Seleccion Multiple"
         boolean is_required
         int display_order
         smallint status
@@ -194,15 +203,7 @@ erDiagram
         int question_id FK
         int option_id FK
     }
-
-    chat_quota_usage {
-        varchar scope_key PK
-        timestamptz window_start PK
-        int request_count
-    }
 ```
-
-`chat_quota_usage` guarda únicamente contadores por ventana, sin mensajes ni contenido de respuestas.
 
 ---
 
@@ -210,187 +211,197 @@ erDiagram
 
 ```text
 Proyecto_Encuestas/
-├── .env                                  # Variables de entorno locales
-├── nodemon.json                          # Configuración de reinicio en caliente
-├── package.json                          # Dependencias y scripts
-├── tsconfig.json                         # Configuración de TypeScript
-├── Proyecto_Encuestas.postman_collection.json # Colección oficial de Postman
-├── README.MD                             # Documentación de inicio
-├── DEV3.MD                               # Documentación técnica maestra (este archivo)
+├── .env                                        # Variables de entorno locales (fuera de Git)
+├── .env.example                                # Plantilla oficial de variables de entorno
+├── package.json                                # Dependencias y scripts (dev, build, start, test:security)
+├── tsconfig.json                               # Configuración estricta de TypeScript
+├── init_database.sql                           # Esquema PostgreSQL limpio e idempotente
+├── ajuste_base_existente.sql                   # Migración para bases de versión anterior
+├── ajuste_firebase.sql                         # Migración para añadir firebase_uid y hacer opcional password_hash
+├── Proyecto_Encuestas.postman_collection.json  # Colección oficial de Postman
+├── POSTMAN_GUIA_PRUEBAS.md                     # Guía paso a paso con payloads nuevos para Postman
+├── README.MD                                   # Guía rápida de instalación y uso
+├── CAMBIOS.md                                  # Registro detallado de decisiones y cambios
+├── SEGURIDAD.md                                # Informe de auditoría y pruebas de seguridad
+├── DEV3.MD                                     # Documentación técnica maestra (este archivo)
+├── pruebas/
+│   └── seguridad.js                            # Suite automatizada de ataques/seguridad HTTP (npm run test:security)
 └── src/
-    ├── index.ts                          # Punto de entrada (inicializa DB y servidor)
+    ├── index.ts                                # Arranque ordenado: primero connectDB(), luego ServerBootstrap
     │
-    ├── domain/                           # 🔴 NÚCLEO DE DOMINIO (Puro, sin dependencias)
-    │   ├── Role.ts                       # Modelo de Rol
-    │   ├── RolePort.ts                   # Puerto de persistencia para Roles
-    │   ├── User.ts                       # Modelo de Usuario
-    │   ├── UserPort.ts                   # Puerto de persistencia para Usuarios
-    │   ├── Survey.ts                     # Modelo de Encuesta
-    │   ├── SurveyPort.ts                 # Puerto de persistencia para Encuestas
-    │   ├── Question.ts                   # Modelo de Pregunta de Encuesta
-    │   ├── QuestionPort.ts               # Puerto de persistencia para Preguntas
-    │   ├── ResponseOption.ts             # Modelo de Opción de Respuesta
-    │   ├── ResponseOptionPort.ts         # Puerto de persistencia para Opciones
-    │   ├── SurveyResponse.ts             # Modelos de Respuestas (Encabezado y Detalle)
-    │   ├── SurveyResponsePort.ts         # Puerto de persistencia y métricas de Respuestas
-    │   ├── LlmPort.ts                    # Puerto de generación de texto
-    │   └── ChatQuotaPort.ts              # Puerto de cuotas para el asistente
+    ├── domain/                                 # 🔴 NÚCLEO DE DOMINIO (Puro, sin dependencias externas)
+    │   ├── Role.ts                             # Interface Role y constantes ROLES (ADMIN=1, STUDENT=2)
+    │   ├── RolePort.ts                         # Puerto de persistencia para Roles
+    │   ├── User.ts                             # Interfaces User y SessionUser (con firebaseUid)
+    │   ├── UserPort.ts                         # Puerto de Usuarios + StudentSummary
+    │   ├── Survey.ts                           # Interface Survey y SURVEY_STATUS (0, 1, 2)
+    │   ├── SurveyPort.ts                       # Puerto de Encuestas
+    │   ├── Question.ts                         # Interface Question y QuestionType
+    │   ├── QuestionPort.ts                     # Puerto de Preguntas
+    │   ├── ResponseOption.ts                   # Interface ResponseOption
+    │   ├── ResponseOptionPort.ts               # Puerto de Opciones de Respuesta
+    │   ├── SurveyResponse.ts                   # Modelos SurveyResponse y ResponseDetail
+    │   └── SurveyResponsePort.ts               # Puerto de Respuestas + SurveyStatistics + StudentDashboard
     │
-    ├── application/                      # 🟡 CASOS DE USO (Lógica del Negocio)
-    │   ├── RoleApplication.ts           # Reglas de negocio para roles
-    │   ├── UserApplication.ts           # Casos de uso de usuarios y sesión
-    │   ├── SurveyApplication.ts         # Lógica de encuestas, publicación y filtros
-    │   ├── QuestionApplication.ts       # Lógica de preguntas y validación de tipos
-    │   ├── ResponseOptionApplication.ts # Lógica para opciones de selección
-    │   ├── SurveyResponseApplication.ts # Procesamiento de respuestas y estadísticas
-    │   └── chat/
-    │       ├── HelpChatApplication.ts    # Ayuda basada exclusivamente en guías
-    │       ├── SummaryApplication.ts     # Resumen de estadísticas por período
-    │       └── chatPrivacy.ts             # Sanitización de texto para el modelo
+    ├── application/                            # 🟡 CASOS DE USO (Lógica del Negocio)
+    │   ├── RoleApplication.ts                  # Normalización, duplicados y protección de roles base (1 y 2)
+    │   ├── UserApplication.ts                  # getOrCreateSessionUser por UID, consulta y baja lógica
+    │   ├── SurveyApplication.ts                # Borrador, publicación, retorno a borrador, filtros por rol
+    │   ├── QuestionApplication.ts              # Validación de tipos y restricción de edición a borrador
+    │   ├── ResponseOptionApplication.ts        # Validación de orden único y restricción a borrador
+    │   └── SurveyResponseApplication.ts        # Validación de envíos, 1 respuesta/usuario, stats y StudentDashboard
     │
-    └── infraestrucure/                   # 🟢 INFRAESTRUCTURA (Conexión al exterior)
-        ├── adapter/                      # Adaptadores TypeORM
-        │   ├── RoleAdapter.ts            # Implementa RolePort
-        │   ├── UserAdapter.ts            # Implementa UserPort (compresión BYTEA)
-        │   ├── SurveyAdapter.ts          # Implementa SurveyPort (carga anidada)
-        │   ├── QuestionAdapter.ts        # Implementa QuestionPort (cascade options)
-        │   ├── ResponseOptionAdapter.ts  # Implementa ResponseOptionPort
-        │   ├── SurveyResponseAdapter.ts  # Implementa SurveyResponsePort (agregaciones)
-        │   ├── GeminiAdapter.ts          # Implementa LlmPort con Gemini
-        │   └── ChatQuotaAdapter.ts       # Persiste cuotas compartidas en PostgreSQL
+    └── infraestrucure/                         # 🟢 INFRAESTRUCTURA (Conexión al exterior)
+        ├── adapter/                            # Adaptadores TypeORM
+        │   ├── RoleAdapter.ts
+        │   ├── UserAdapter.ts                  # Incluye consulta liviana de sesión, estudiantes activos y gzip
+        │   ├── SurveyAdapter.ts                # Guardado en cascada y carga ordenada por displayOrder
+        │   ├── QuestionAdapter.ts              # Cascade options y filtro por estado
+        │   ├── ResponseOptionAdapter.ts
+        │   └── SurveyResponseAdapter.ts        # Envío, conteos, mis respuestas, estadísticas y student dashboard
         ├── bootstrap/
-        │   └── server.bootstrap.ts       # Configuración del servidor HTTP nativo
+        │   └── server.bootstrap.ts             # Levanta el servidor HTTP en envs.PORT
         ├── config/
-        │   ├── data-base.ts              # DataSource TypeORM y conexión Postgres
-        │   └── environment-vars.ts       # Validación Joi de variables de entorno
-        ├── controller/                   # Controladores HTTP de Express
+        │   ├── data-base.ts                    # DataSource PostgreSQL (synchronize: false, logging: false)
+        │   ├── environment-vars.ts             # Validación Joi de .env
+        │   └── firebase.ts                     # Inicializa firebase-admin con FIREBASE_PROJECT_ID
+        ├── controller/                         # Controladores HTTP de Express
         │   ├── RoleController.ts
         │   ├── UserController.ts
         │   ├── SurveyController.ts
         │   ├── QuestionController.ts
         │   ├── ResponseOptionController.ts
-        │   ├── SurveyResponseController.ts
-        │   └── ChatController.ts
-        ├── entities/                     # Mapeo ORM TypeORM a tablas SQL
+        │   └── SurveyResponseController.ts
+        ├── entities/                           # Entidades ORM TypeORM
         │   ├── RoleEntity.ts
-        │   ├── User.ts (UserEntity)
-        │   ├── Survey.ts (SurveyEntity)
+        │   ├── User.ts
+        │   ├── Survey.ts
         │   ├── QuestionEntity.ts
         │   ├── ResponseOptionEntity.ts
         │   ├── SurveyResponseEntity.ts
-        │   ├── ResponseDetailEntity.ts
-        │   └── ChatQuotaEntity.ts
-        ├── routes/                       # Enrutadores Express
+        │   └── ResponseDetailEntity.ts
+        ├── routes/                             # Enrutadores Express y composición (wiring)
         │   ├── RoleRoutes.ts
         │   ├── UserRoutes.ts
         │   ├── SurveyRoutes.ts
         │   ├── QuestionRoutes.ts
         │   ├── ResponseOptionRoutes.ts
-        │   ├── surveyResponseRoutes.ts
-        │   └── ChatRoutes.ts
-        ├── util/                         # Validadores y utilidades
-        │   ├── email-validation.ts       # Validador de correo en params
-        │   ├── imageCompressor.ts        # Compresión gzip / descompresión de foto
-        │   ├── jwt-middleware.ts         # Re-export de autenticación
-        │   ├── questionValidator.ts      # Esquemas Joi para preguntas y opciones
-        │   ├── chatGuideLoader.ts        # Carga acotada de guías desde disco
-        │   ├── chatValidator.ts          # Validación Joi del chat IA
-        │   ├── role-validation.ts        # Esquemas Joi para roles
-        │   ├── surveyResponseValidator.ts# Esquemas Joi para envío de respuestas
-        │   ├── surveyValidator.ts        # Esquema Joi para crear encuesta
-        │   ├── survey-update-validation.ts# Esquema Joi para actualizar encuesta
-        │   ├── user_validation.ts        # Esquema Joi para registro de usuario
-        │   └── user-update-validation.ts # Esquema Joi para actualizar usuario
+        │   └── surveyResponseRoutes.ts
+        ├── util/                               # Validadores Joi y utilidades
+        │   ├── email-validation.ts
+        │   ├── http-utils.ts                   # parseId() y sendError() centralizados
+        │   ├── imageCompressor.ts              # Compresión/descompresión gzip para avatares
+        │   ├── questionValidator.ts
+        │   ├── role-validation.ts
+        │   ├── surveyResponseValidator.ts      # Payload de envío + filtros de estadísticas (?from=&to=)
+        │   ├── surveyValidator.ts
+        │   ├── survey-update-validation.ts
+        │   └── user-update-validation.ts
         └── web/
-            ├── app.ts                    # Clase App Express y registro global de rutas
-            ├── authMiddleware.ts         # Middleware para validar Token Bearer
-            └── roleMiddleware.ts         # Middleware para autorización RBAC
+            ├── app.ts                          # Express App: middlewares globales, rutas, 404 y error handler
+            ├── authMiddleware.ts               # Verificación de Firebase ID Token y estado del usuario
+            ├── roleMiddleware.ts               # authorizeRole(), authorizeSelfOrAdmin(), isAdmin()
+            └── securityMiddleware.ts           # Cabeceras HTTP, rateLimit() y rejectNullBytes()
 ```
 
 ---
 
 ## ⚡ Trazabilidad y Flujo de Comunicación
 
-Para comprender cómo fluye una petición desde el cliente hasta la base de datos y regresa, observemos el siguiente diagrama de secuencia para la creación de una pregunta:
+Secuencia típica de una petición protegida (ej. crear pregunta en una encuesta en borrador):
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Cliente as Cliente HTTP (Postman)
+    actor Cliente as Cliente HTTP (Frontend / Postman)
+    participant SecMW as securityMiddleware
     participant AuthMW as authMiddleware
-    participant JoiMW as questionValidator
+    participant RoleMW as roleMiddleware
     participant Controller as QuestionController
     participant App as QuestionApplication
-    participant Port as QuestionPort (Interface)
-    participant Adapter as QuestionAdapter
-    participant DB as PostgreSQL (TypeORM)
+    participant Port as QuestionPort / SurveyPort
+    participant Adapter as Adapters (TypeORM)
+    participant DB as PostgreSQL
 
-    Cliente->>AuthMW: POST /api/surveys/1/questions (Bearer Token + Body)
-    AuthMW->>AuthMW: Verificar Token de Firebase
-    alt Token Inválido o Ausente
+    Cliente->>SecMW: POST /api/surveys/1/questions (Bearer Firebase Token)
+    SecMW->>AuthMW: Cabeceras, Rate Limit, JSON ≤5MB y sin bytes nulos
+    AuthMW->>AuthMW: firebaseAuth.verifyIdToken(token)
+    AuthMW->>DB: getOrCreateSessionUser(uid) y verifica status = 1
+    alt Token inválido / usuario inactivo
         AuthMW-->>Cliente: 401 Unauthorized / 403 Forbidden
     end
-    AuthMW->>JoiMW: Pasa validación de identidad
-    JoiMW->>JoiMW: Validar campos con esquema Joi
-    alt Error en Schema
-        JoiMW-->>Cliente: 400 Bad Request (Detalles del error)
+    AuthMW->>RoleMW: req.user = { userId, email, roleId }
+    RoleMW->>RoleMW: authorizeRole(ROLES.ADMIN)
+    alt Rol diferente de ADMIN
+        RoleMW-->>Cliente: 403 Forbidden
     end
-    JoiMW->>Controller: req.body validado
+    RoleMW->>Controller: Pasa validación RBAC
+    Controller->>Controller: parseId() + loadQuestionData(req.body) [Joi]
     Controller->>App: createQuestion(data)
-    App->>App: Validar tipo permitido ('Escala', 'Abierta', 'Seleccion Multiple')
-    App->>Port: createQuestion(question)
-    Port->>Adapter: Ejecuta implementación
-    Adapter->>DB: repository.save(QuestionEntity)
-    DB-->>Adapter: Retorna QuestionEntity guardado con questionId
-    Adapter-->>Port: Retorna questionId (number)
-    Port-->>App: Retorna questionId
-    App-->>Controller: Retorna questionId
+    App->>Port: ensureSurveyIsDraft(surveyId) + validar tipo
+    Port->>Adapter: Ejecuta consulta y persistencia TypeORM
+    Adapter->>DB: INSERT questions (+ response_options en cascada)
+    DB-->>Adapter: Retorna questionId
+    Adapter-->>Controller: Retorna questionId
     Controller-->>Cliente: 201 Created { message, questionId }
 ```
 
 ---
 
-## 🧩 Módulos del Negocio y CRUDs Implementados
+## 🧩 Módulos del Negocio y Reglas Implementadas
 
 ### 1. Módulo: Roles (`roles`)
-* **Propósito:** Definir los niveles de permiso dentro del sistema.
-* **Características:**
-  - Nombres únicos y normalizados en mayúsculas (`ADMIN`, `STUDENT`).
-  - Baja lógica sin borrado físico mediante `PATCH /roles/:id/deactivate`.
-  - Reactivación lógica mediante `PATCH /roles/:id/activate`.
+* **Nombres normalizados** en mayúsculas y únicos (`ADMIN = 1`, `STUDENT = 2`).
+* **Protección de roles base:** `RoleApplication` impide renombrar o inactivar los roles `1` y `2`.
+* **Acceso:** Todas las rutas de roles requieren `ADMIN`.
 
-### 2. Módulo: Usuarios y Autenticación (`users`)
-* **Propósito:** Gestión de cuentas de usuario, inicio de sesión seguro y foto de perfil.
-* **Características:**
-  - **Firebase Authentication:** El inicio de sesión, el registro y la recuperación de contraseña se hacen en Firebase. El backend valida el token en cada petición y crea al usuario como `STUDENT` en su primer ingreso. El rol siempre se toma de PostgreSQL.
-  - **Foto de perfil optimizada:** El avatar en Base64 se comprime con `gzip` a un búfer binario y se guarda en columnas `BYTEA` (`photo_data`) y `photo_mime_type`. Al consultar el usuario, se descomprime automáticamente y se entrega en formato Data URI (`data:image/jpeg;base64,...`).
-  - **Endpoint de perfil propio:** `GET /users/me` obtiene la información del usuario autenticado sin requerir ingresar su ID en la URL.
+### 2. Módulo: Usuarios (`users`)
+* **Autenticación delegada a Firebase:** El backend no maneja registro, login ni contraseñas. En el primer ingreso de un token válido de Firebase, `UserApplication.getOrCreateSessionUser` crea el usuario en PostgreSQL enlazado **solo por `firebaseUid`** con rol `STUDENT`.
+* **Edición segura:** `PUT /users/:id` solo permite al usuario editar su `name` y `avatarBase64` (Data URI PNG/JPEG/WEBP hasta ~3 MB, comprimido con `gzip` en `BYTEA`). Solo un `ADMIN` puede cambiar `roleId` o `status` de **otro** usuario; nadie puede inactivar su propia cuenta ni cambiar su propio rol/estado.
+* **Listado de estudiantes activos:** `GET /users/students` expone `{ id, name, email }` de estudiantes activos para el dashboard individual.
 
 ### 3. Módulo: Encuestas (`surveys`)
-* **Propósito:** Administración de instrumentos de recolección de información.
-* **Características:**
-  - Consulta detallada relacional: `GET /surveys/:id` incluye todas las preguntas y sus opciones disponibles, lista para ser renderizada en el frontend.
-  - Consulta por creador: `GET /users/:userId/surveys` permite al administrador ver las encuestas diseñadas por un usuario.
-  - Control de publicación: Toda encuesta nace en borrador (`status = 2`). Solo en borrador se edita la encuesta, sus preguntas y sus opciones, y para publicarla necesita al menos una pregunta activa.
+* **Borrador obligatorio:** Toda encuesta se crea con `status = 2` (`SURVEY_STATUS.DRAFT`) y su `userId` se toma del token.
+* **Edición restringida:** `PUT /surveys/:id`, al igual que altas/bajas/edición de preguntas y opciones, solo se permite mientras la encuesta esté en **Borrador**.
+* **Reglas de publicación (`publish`) y reactivación (`activate`):** Exigen fecha de cierre futura (si existe), al menos una pregunta activa y, para preguntas de `Escala` o `Seleccion Multiple`, al menos una opción activa.
+* **Retorno a borrador (`PATCH /surveys/:id/draft`):** Permite regresar una encuesta publicada a borrador únicamente si todavía tiene `0` respuestas.
+* **Visibilidad por rol:** Los estudiantes solo ven encuestas publicadas (`status = 1`), sin `userId` creador ni `responseCount`, e incluyendo `questionCount` y `answered` (`boolean`).
 
-### 4. Módulo: Preguntas (`questions`)
-* **Propósito:** Formular los ítems que componen la encuesta.
-* **Tipos soportados:**
-  - `'Escala'`: Preguntas cuantitativas de valoración (1 a 5, Likert, etc.).
-  - `'Seleccion Multiple'`: Preguntas de opción única o múltiple alternativa.
-  - `'Abierta'`: Preguntas de respuesta libre textual.
-* **Creación en cascada:** Permite enviar las preguntas con un arreglo de opciones de respuesta en una sola petición.
+### 4. Módulo: Preguntas y Opciones (`questions` & `response_options`)
+* **Tipos permitidos:** `'Escala'`, `'Abierta'` y `'Seleccion Multiple'`.
+* **Orden automático y único:** Si no se envía `displayOrder`, se asigna al final. Las opciones dentro de una misma pregunta no pueden repetir `displayOrder`.
 
-### 5. Módulo: Opciones de Respuesta (`response_options`)
-* **Propósito:** Configurar las opciones seleccionables para preguntas de Escala o Selección Múltiple.
-* **Características:** Ordenamiento mediante `displayOrder` y posibilidad de inactivación individual.
+### 5. Módulo: Respuestas, Estadísticas y Dashboards (`survey_responses` & `response_details`)
+* **Validación estricta de envíos (`POST /surveys/:surveyId/responses`):**
+  - Exige sesión iniciada (`userId` tomado del token).
+  - La encuesta debe estar publicada (`status = 1`) y vigente (`closeDate > now`).
+  - **Una respuesta por usuario y encuesta:** Validado en aplicación e impuesto en PostgreSQL con el índice único `uq_survey_response_user` (responde `409 Conflict` ante duplicados o envíos simultáneos).
+  - Verifica pertenencia y estado activo de cada pregunta/opción, respuestas obligatorias, ausencia de opciones repetidas en selección múltiple y coherencia entre tipo de pregunta (`Abierta` con texto vs. cerradas con `optionId`).
+* **Mis respuestas (`GET /users/me/responses`):** Historial de encuestas contestadas por el usuario autenticado, ordenadas por `displayOrder`.
+* **Estadísticas consolidadas (`GET /surveys/:surveyId/statistics`):** Admite `?from=` y `?to=` en ISO 8601. Calcula `totalSubmissions`, `totalStudents`, `studentsAnswered`, `participation` (%), `averageScore`, conteo de sentimiento (`positive`: 4-5, `neutral`: 3, `negative`: 1-2), conteos de opciones usando `Object.create(null)` (protección contra *Prototype Pollution*) y respuestas abiertas.
+* **Dashboard por estudiante (`GET /students/:studentId/dashboard`):** Devuelve la ficha del estudiante activo, sus `answeredSurveys` con cada pregunta/respuesta y sus `pendingSurveys` (publicadas y vigentes aún sin contestar).
 
-### 6. Módulo: Respuestas y Estadísticas (`survey_responses` & `response_details`)
-* **Propósito:** Captura de envíos de los participantes y generación de métricas analíticas.
-* **Características:**
-  - **Defensiva de Negocio:** Exige sesión; valida que la encuesta esté publicada (`status = 1`) y vigente, que el usuario no la haya respondido antes, que cada respuesta corresponda a una pregunta y opción activas de la encuesta y que se contesten las obligatorias.
-  - **Detalle Legible:** `GET /surveys/:id/responses` entrega el nombre del usuario, el enunciado de la pregunta y el texto de la opción elegida.
-  - **Consolidado Analítico:** `GET /surveys/:id/statistics` procesa en el backend el conteo de votos por opción y reúne las respuestas abiertas en un formato ideal para tableros o gráficas.
+---
+
+## 🛡️ Seguridad, Middlewares y Contrato de Errores
+
+Implementado en [`securityMiddleware.ts`](src/infraestrucure/web/securityMiddleware.ts), [`app.ts`](src/infraestrucure/web/app.ts) y [`http-utils.ts`](src/infraestrucure/util/http-utils.ts):
+
+* **Cabeceras de seguridad:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`, `Strict-Transport-Security`, `Cache-Control: no-store`, y `x-powered-by` deshabilitado.
+* **Límites de entrada:** JSON máximo de `5 MB`, filtro `rejectNullBytes` (`\u0000`), validación estricta de IDs enteros con `parseId()` (evita desbordamientos en PostgreSQL), y límite de peticiones por IP configurable vía `RATE_LIMIT_MAX` (`429 Too Many Requests`).
+* **CORS:** Restringido a los orígenes configurados en `FRONTEND_URL`.
+* **Formato único de errores:** Todas las respuestas de error devuelven `{ "error": "mensaje" }`, ocultando detalles internos de PostgreSQL o stack traces al cliente.
+
+| Código | Significado |
+| :--- | :--- |
+| `400` | Datos inválidos (Joi), ID de ruta inválido, JSON malformado o regla de estado incumplida |
+| `401` | Falta token o token de Firebase inválido/expirado |
+| `403` | Permisos insuficientes (rol distinto a `ADMIN` / perfil ajeno) o usuario inactivo |
+| `404` | Recurso o ruta inexistente (o estudiante consultando encuesta borrador/inactiva) |
+| `409` | Registro duplicado (rol/correo repetido, orden duplicado o encuesta ya respondida) |
+| `413` | Cuerpo de la petición mayor a `5 MB` |
+| `429` | Límite de peticiones por IP superado |
+| `500` | Error interno (el detalle se registra únicamente en logs del servidor) |
 
 ---
 
@@ -398,179 +409,112 @@ sequenceDiagram
 
 **Base URL:** `http://localhost:3000/api`
 
----
+### 🩺 0. Salud
+| Método | Endpoint | Acceso | Descripción |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/health` | Público | Responde `{ "status": "UP" }`. |
 
 ### 🎭 1. Módulo: Roles
-
-| Método | Endpoint | Acceso / Auth | Descripción |
+| Método | Endpoint | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/roles` | Bearer Token (ADMIN) | Lista todos los roles activos. |
-| `GET` | `/roles?includeInactive=true` | Bearer Token (ADMIN) | Lista todos los roles (incluye inactivos). |
-| `GET` | `/roles/:id` | Bearer Token (ADMIN) | Obtiene el detalle de un rol por ID. |
-| `POST` | `/roles` | Bearer Token (ADMIN) | Crea un nuevo rol. |
-| `PUT` | `/roles/:id` | Bearer Token (ADMIN) | Actualiza nombre o descripción de un rol. |
-| `PATCH` | `/roles/:id/deactivate` | Bearer Token (ADMIN) | Inactiva lógicamente un rol (`status = 0`). |
-| `PATCH` | `/roles/:id/activate` | Bearer Token (ADMIN) | Reactiva un rol (`status = 1`). |
-| `DELETE` | `/roles/:id` | Bearer Token (ADMIN) | Baja lógica equivalente a inactivar. |
+| `GET` | `/roles` | Token (`ADMIN`) | Lista roles activos (`?includeInactive=true` para todos). |
+| `GET` | `/roles/:id` | Token (`ADMIN`) | Obtiene un rol por ID. |
+| `POST` | `/roles` | Token (`ADMIN`) | Crea un rol nuevo. |
+| `PUT` | `/roles/:id` | Token (`ADMIN`) | Actualiza un rol (roles 1 y 2 protegidos). |
+| `PATCH` | `/roles/:id/deactivate` | Token (`ADMIN`) | Inactiva lógicamente un rol (`status = 0`). |
+| `PATCH` | `/roles/:id/activate` | Token (`ADMIN`) | Reactiva un rol (`status = 1`). |
+| `DELETE` | `/roles/:id` | Token (`ADMIN`) | Baja lógica equivalente a inactivar. |
 
-**Payload Ejemplo (`POST /roles`):**
-```json
-{
-  "name": "COORDINADOR",
-  "description": "Coordinador de área con permisos sobre encuestas"
-}
-```
-
----
-
-### 👤 2. Módulo: Usuarios y Autenticación
-
-| Método | Endpoint | Acceso / Auth | Descripción |
+### 👤 2. Módulo: Usuarios
+| Método | Endpoint | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/users/me` | Bearer Token | Obtiene los datos del usuario autenticado. |
-| `GET` | `/users` | Bearer Token (ADMIN) | Lista todos los usuarios activos. |
-| `GET` | `/users?includeInactive=true` | Bearer Token (ADMIN) | Lista todos los usuarios incluyendo inactivos. |
-| `GET` | `/users/:id` | Bearer Token (propio o ADMIN) | Obtiene un usuario por su ID. |
-| `GET` | `/users/email/:email` | Bearer Token (ADMIN) | Obtiene un usuario por correo electrónico. |
-| `GET` | `/users/students` | Bearer Token (ADMIN) | Lista los estudiantes activos, solo con `id`, `name` y `email`. |
-| `PUT` | `/users/:id` | Bearer Token (propio o ADMIN) | Actualiza nombre o foto del usuario. |
-| `PATCH` | `/users/:id/deactivate` | Bearer Token (ADMIN) | Inactivación lógica del usuario. |
-| `PATCH` | `/users/:id/activate` | Bearer Token (ADMIN) | Reactivación lógica del usuario. |
-| `DELETE` | `/users/:id` | Bearer Token (ADMIN) | Baja lógica vía DELETE. |
-
-El inicio de sesión y el registro se hacen en Firebase. Todas las peticiones protegidas envían el token de Firebase en `Authorization: Bearer <token>`.
-
-El administrador inicial se enlaza por su UID de Firebase:
-```sql
-UPDATE users SET firebase_uid = 'UID_DE_LA_CUENTA_EN_FIREBASE' WHERE user_id = 1;
-```
-
----
+| `GET` | `/users/me` | Token | Perfil del usuario autenticado (y creación automática en primer ingreso). |
+| `GET` | `/users` | Token (`ADMIN`) | Lista todos los usuarios (`?includeInactive=true` opcional). |
+| `GET` | `/users/students` | Token (`ADMIN`) | Lista estudiantes activos (`{ id, name, email }`). |
+| `GET` | `/users/email/:email` | Token (`ADMIN`) | Consulta un usuario por correo. |
+| `GET` | `/users/:id` | Token (Propio o `ADMIN`) | Consulta un usuario por ID. |
+| `PUT` / `PATCH` | `/users/:id` | Token (Propio o `ADMIN`) | Actualiza `name`, `avatarBase64` (y `roleId`/`status` solo si `ADMIN` sobre otro usuario). |
+| `PATCH` | `/users/:id/deactivate` | Token (`ADMIN`) | Inactiva un usuario (no permite auto-inactivarse). |
+| `PATCH` | `/users/:id/activate` | Token (`ADMIN`) | Reactiva un usuario. |
+| `DELETE` | `/users/:id` | Token (`ADMIN`) | Baja lógica vía DELETE. |
 
 ### 📋 3. Módulo: Encuestas
-
-| Método | Endpoint | Acceso / Auth | Descripción |
+| Método | Endpoint | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/surveys` | Bearer Token | Lista las encuestas publicadas, sin preguntas, con `questionCount` y `answered` para el usuario de la sesión (ADMIN puede usar `?includeInactive=true`). |
-| `GET` | `/surveys/:id` | Bearer Token | Obtiene la encuesta completa con sus preguntas y opciones. |
-| `GET` | `/users/:userId/surveys` | Bearer Token (ADMIN) | Lista las encuestas creadas por un usuario determinado. |
-| `POST` | `/surveys` | Bearer Token (ADMIN) | Crea una encuesta en borrador asociada al usuario autenticado. |
-| `PUT` | `/surveys/:id` | Bearer Token (ADMIN) | Actualización parcial de título, descripción o fecha (solo en borrador). |
-| `PATCH` | `/surveys/:id/publish` | Bearer Token (ADMIN) | Publica un borrador para recibir respuestas. |
-| `PATCH` | `/surveys/:id/draft` | Bearer Token (ADMIN) | Devuelve a borrador una encuesta publicada sin respuestas. |
-| `PATCH` | `/surveys/:id/deactivate` | Bearer Token (ADMIN) | Inactiva la encuesta (cierre de encuesta). |
-| `PATCH` | `/surveys/:id/activate` | Bearer Token (ADMIN) | Reactiva la encuesta. |
-| `DELETE` | `/surveys/:id` | Bearer Token (ADMIN) | Baja lógica de la encuesta. |
-
-**Payload Ejemplo (`POST /surveys`):**
-```json
-{
-  "title": "Evaluación Docente Semestre 2026-2",
-  "description": "Encuesta sobre metodología pedagógica y acompañamiento del docente.",
-  "closeDate": "2026-12-20T23:59:59.000Z"
-}
-```
-
----
+| `GET` | `/surveys` | Token | Lista encuestas publicadas (`?includeInactive=true` solo `ADMIN`). Incluye `questionCount`, `answered` y `responseCount` (para `ADMIN`). |
+| `GET` | `/surveys/:id` | Token | Detalle de encuesta con preguntas y opciones ordenadas por `displayOrder`. |
+| `GET` | `/users/:userId/surveys` | Token (`ADMIN`) | Encuestas creadas por un usuario (`?includeInactive=true` opcional). |
+| `POST` | `/surveys` | Token (`ADMIN`) | Crea encuesta en **Borrador** (`status = 2`), con `questions` y `options` opcionales en cascada. |
+| `PUT` | `/surveys/:id` | Token (`ADMIN`) | Actualiza `title`, `description` y `closeDate` (solo en borrador). |
+| `PATCH` | `/surveys/:id/publish` | Token (`ADMIN`) | Publica un borrador (`2 -> 1`). |
+| `PATCH` | `/surveys/:id/draft` | Token (`ADMIN`) | Devuelve a borrador (`1 -> 2`) si tiene 0 respuestas. |
+| `PATCH` | `/surveys/:id/deactivate` | Token (`ADMIN`) | Inactiva encuesta (`status = 0`). |
+| `PATCH` | `/surveys/:id/activate` | Token (`ADMIN`) | Reactiva encuesta (`0 -> 1`). |
+| `DELETE` | `/surveys/:id` | Token (`ADMIN`) | Baja lógica vía DELETE. |
 
 ### ❓ 4. Módulo: Preguntas
-
-| Método | Endpoint | Acceso / Auth | Descripción |
+| Método | Endpoint | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/surveys/:surveyId/questions` | Bearer Token (ADMIN) | Lista todas las preguntas de una encuesta. |
-| `GET` | `/questions/:id` | Bearer Token (ADMIN) | Consulta una pregunta por su identificador. |
-| `POST` | `/surveys/:surveyId/questions` | Bearer Token (ADMIN) | Crea una pregunta vinculada a la encuesta (con opciones opcionales). |
-| `POST` | `/questions` | Bearer Token (ADMIN) | Crea una pregunta pasando `surveyId` en el cuerpo. |
-| `PUT` | `/questions/:id` | Bearer Token (ADMIN) | Actualiza enunciado, tipo u orden de la pregunta. |
-| `PATCH` | `/questions/:id/deactivate` | Bearer Token (ADMIN) | Inactiva lógicamente la pregunta. |
-| `PATCH` | `/questions/:id/activate` | Bearer Token (ADMIN) | Reactiva la pregunta. |
-| `DELETE` | `/questions/:id` | Bearer Token (ADMIN) | Baja lógica de la pregunta. |
-
-**Payload Ejemplo con Opciones en Cascada (`POST /surveys/:surveyId/questions`):**
-```json
-{
-  "questionText": "¿Cómo calificaría la puntualidad y acompañamiento del docente?",
-  "questionType": "Seleccion Multiple",
-  "isRequired": true,
-  "displayOrder": 1,
-  "options": [
-    { "optionText": "Excelente", "displayOrder": 1 },
-    { "optionText": "Bueno", "displayOrder": 2 },
-    { "optionText": "Aceptable", "displayOrder": 3 },
-    { "optionText": "Deficiente", "displayOrder": 4 }
-  ]
-}
-```
-
----
+| `GET` | `/surveys/:surveyId/questions` | Token (`ADMIN`) | Lista preguntas de una encuesta (`?includeInactive=true` opcional). |
+| `GET` | `/questions/:id` | Token (`ADMIN`) | Consulta una pregunta por ID. |
+| `POST` | `/surveys/:surveyId/questions` | Token (`ADMIN`) | Crea pregunta en encuesta borrador (acepta `options`). |
+| `POST` | `/questions` | Token (`ADMIN`) | Igual al anterior enviando `surveyId` en el body. |
+| `PUT` | `/questions/:id` | Token (`ADMIN`) | Actualiza pregunta (solo en encuesta borrador). |
+| `PATCH` | `/questions/:id/deactivate` | Token (`ADMIN`) | Inactiva pregunta (solo en borrador). |
+| `PATCH` | `/questions/:id/activate` | Token (`ADMIN`) | Reactiva pregunta (solo en borrador). |
+| `DELETE` | `/questions/:id` | Token (`ADMIN`) | Baja lógica vía DELETE. |
 
 ### 🔘 5. Módulo: Opciones de Respuesta
-
-| Método | Endpoint | Acceso / Auth | Descripción |
+| Método | Endpoint | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/questions/:questionId/options` | Bearer Token (ADMIN) | Lista las opciones de una pregunta. |
-| `GET` | `/options/:id` | Bearer Token (ADMIN) | Obtiene una opción específica por su ID. |
-| `POST` | `/questions/:questionId/options` | Bearer Token (ADMIN) | Agrega una opción individual a la pregunta. |
-| `PUT` | `/options/:id` | Bearer Token (ADMIN) | Actualiza el texto o el orden de la opción. |
-| `PATCH` | `/options/:id/deactivate` | Bearer Token (ADMIN) | Inactiva la opción. |
-| `PATCH` | `/options/:id/activate` | Bearer Token (ADMIN) | Reactiva la opción. |
-| `DELETE` | `/options/:id` | Bearer Token (ADMIN) | Baja lógica de la opción. |
+| `GET` | `/questions/:questionId/options` | Token (`ADMIN`) | Lista opciones de una pregunta (`?includeInactive=true` opcional). |
+| `GET` | `/options/:id` | Token (`ADMIN`) | Consulta una opción por ID. |
+| `POST` | `/questions/:questionId/options` | Token (`ADMIN`) | Agrega opción a pregunta (encuesta borrador). |
+| `POST` | `/options` | Token (`ADMIN`) | Igual al anterior enviando `questionId` en el body. |
+| `PUT` | `/options/:id` | Token (`ADMIN`) | Actualiza `optionText`, `displayOrder` o `status` (solo en borrador). |
+| `PATCH` | `/options/:id/deactivate` | Token (`ADMIN`) | Inactiva opción (solo en borrador). |
+| `PATCH` | `/options/:id/activate` | Token (`ADMIN`) | Reactiva opción (solo en borrador). |
+| `DELETE` | `/options/:id` | Token (`ADMIN`) | Baja lógica vía DELETE. |
 
----
-
-### 📝 6. Módulo: Respuestas y Métricas
-
-| Método | Endpoint | Acceso / Auth | Descripción |
+### 📝 6. Módulo: Respuestas, Estadísticas y Dashboards
+| Método | Endpoint | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/surveys/:surveyId/responses` | Bearer Token | Envía las respuestas a una encuesta (una vez por usuario). |
-| `GET` | `/users/me/responses` | Bearer Token | Encuestas respondidas por el usuario de la sesión, con lo que contestó. |
-| `GET` | `/surveys/:surveyId/responses` | Bearer Token (ADMIN) | Lista todas las respuestas detalladas recibidas. |
-| `GET` | `/surveys/:surveyId/statistics` | Bearer Token (ADMIN) | Reporte consolidado: votos, comentarios, promedio, respuestas positivas (4 y 5), neutras (3) y negativas (1 y 2), y participación. Admite `?from=` y `?to=` en formato ISO. |
-| `GET` | `/students/:studentId/dashboard` | Bearer Token (ADMIN) | Dashboard de un estudiante activo: encuestas que respondió, con sus respuestas, y encuestas publicadas y vigentes que tiene pendientes. Responde `404` si la persona no existe, está inactiva o no es estudiante. |
+| `POST` | `/surveys/:surveyId/responses` | Token | Envía respuestas a una encuesta (máx. 1 vez por usuario). |
+| `GET` | `/users/me/responses` | Token | Encuestas respondidas por el usuario autenticado. |
+| `GET` | `/surveys/:surveyId/responses` | Token (`ADMIN`) | Lista respuestas detalladas (`userName`, `userEmail`, `details`). |
+| `GET` | `/surveys/:surveyId/statistics` | Token (`ADMIN`) | Estadísticas consolidadas (`?from=` y `?to=` opcionales en ISO). |
+| `GET` | `/students/:studentId/dashboard` | Token (`ADMIN`) | Dashboard individual: datos del estudiante, `answeredSurveys` y `pendingSurveys`. |
 
-**Payload Ejemplo (`POST /surveys/1/responses`):**
-```json
-{
-  "details": [
-    {
-      "questionId": 1,
-      "optionId": 1
-    },
-    {
-      "questionId": 2,
-      "responseText": "Excelente metodología pedagógica y dominio del tema."
-    }
-  ]
-}
-```
-
-**Respuesta de Estadísticas (`GET /surveys/1/statistics`):**
+**Ejemplo de respuesta (`GET /surveys/1/statistics`):**
 ```json
 {
   "surveyId": 1,
   "totalSubmissions": 15,
+  "totalStudents": 20,
+  "studentsAnswered": 15,
+  "participation": 75,
+  "averageScore": 4.3,
+  "sentiment": {
+    "positive": 12,
+    "neutral": 2,
+    "negative": 1
+  },
   "questionsSummary": [
     {
       "questionId": 1,
-      "questionText": "¿Cómo calificaría la puntualidad y acompañamiento del docente?",
-      "questionType": "Seleccion Multiple",
+      "questionText": "¿Cómo calificaría la claridad de las explicaciones?",
+      "questionType": "Escala",
       "totalAnswers": 15,
-      "optionsCount": {
-        "Excelente": 10,
-        "Bueno": 4,
-        "Aceptable": 1,
-        "Deficiente": 0
-      }
+      "optionsCount": { "1": 0, "2": 1, "3": 2, "4": 5, "5": 7 },
+      "sentiment": { "positive": 12, "neutral": 2, "negative": 1 },
+      "average": 4.2
     },
     {
       "questionId": 2,
-      "questionText": "¿Qué comentarios o sugerencias tiene para el docente?",
+      "questionText": "¿Qué mejoras sugiere?",
       "questionType": "Abierta",
       "totalAnswers": 8,
-      "openAnswers": [
-        "Excelente metodología pedagógica y dominio del tema.",
-        "Muy buen docente, las clases fueron muy claras."
-      ]
+      "openAnswers": ["Excelente metodología práctica.", "Más ejercicios guiados."]
     }
   ]
 }
@@ -578,104 +522,37 @@ UPDATE users SET firebase_uid = 'UID_DE_LA_CUENTA_EN_FIREBASE' WHERE user_id = 1
 
 ---
 
-### 🤖 7. Asistente IA
+## 🔗 Integración con el Frontend (`ProyectoEncuestas_Front`)
 
-| Método | Endpoint | Acceso / Auth | Descripción |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/chat/help` | Bearer Token (cualquier rol autenticado) | Responde usando solo la guía correspondiente al rol autenticado. Acepta hasta cinco mensajes de 400 caracteres; descarta roles distintos de `user`/`assistant` y exige que el último rol aceptado sea `user`. |
-| `POST` | `/chat/summary` | Bearer Token (ADMIN) | Resume estadísticas agregadas de un período de hasta 31 días. `from` y `to` usan `YYYY-MM-DD` en zona horaria Bogotá; `to` es opcional y por defecto es igual a `from`; `focus` admite hasta 300 caracteres. |
+El frontend en Angular 22 + Capacitor (`ProyectoEncuestas_Front/encuestas-ue`) se comunica con esta API bajo el siguiente esquema:
 
-Ejemplo de solicitud de ayuda:
-```json
-{
-  "messages": [
-    { "role": "user", "content": "¿Cómo respondo una encuesta?" }
-  ]
-}
-```
-
-Ejemplo de solicitud de resumen:
-```json
-{
-  "from": "2025-03-08",
-  "to": "2025-03-10",
-  "focus": "Participación"
-}
-```
-
-El resumen devuelve `{ period, hasData, summary, surveys }`; `surveys` contiene las métricas calculadas por el backend. Si no hay respuestas activas, `hasData` es `false`, `summary` explica la ausencia de datos y `surveys` es `[]`. Las cuotas predeterminadas son 10 solicitudes por persona/minuto, 50 por persona/día y 200 globales/día UTC. Si se alcanza una cuota, responde `429` con `Retry-After`; si falta la clave del proveedor, responde `503`.
-
----
-
-### ⚠️ Formato de Errores
-
-Todos los errores responden JSON con la forma `{ "error": "mensaje" }`.
-
-| Código | Significado |
-| :--- | :--- |
-| `400` | Datos inválidos o acción no permitida en el estado actual de la encuesta. |
-| `401` | Sin token, o token inválido o expirado. |
-| `403` | Permisos insuficientes o usuario inactivo. |
-| `404` | El recurso o la ruta no existen. |
-| `409` | Duplicado: correo o rol ya registrado, orden de opción repetido o encuesta ya respondida. |
-| `413` | El cuerpo de la petición es demasiado grande. |
-| `429` | Límite general por IP o cuota del asistente; esta última incluye `Retry-After`. |
-| `503` | El asistente IA no está disponible o el proveedor no respondió. |
-| `500` | Error interno. El detalle solo queda en los logs del servidor. |
+* **Autenticación:** Usa **Firebase Authentication** (correo/contraseña, OAuth de Microsoft y recuperación por correo) + Firestore para la foto de perfil. `authInterceptor` adjunta el ID Token de Firebase únicamente a las peticiones dirigidas a `environment.apiUrl` (`http://localhost:3000/api`).
+* **Protección de rutas:** `authGuard` (con soporte `returnUrl` para enlaces QR) y `adminGuard` (consulta `roleId` desde `GET /users/me`). Si el backend responde `403`, el cliente cierra sesión automáticamente.
+* **Vistas de Administrador:**
+  - `admin/dashboard`: Resumen por estado, filtros por estado/fechas, KPIs, clasificación positiva/neutra/negativa, selección múltiple y respuestas abiertas.
+  - `admin/student-dashboard`: Búsqueda de estudiantes activos (`/users/students`) y vista de respondidas/pendientes (`/students/:id/dashboard`).
+  - `admin/surveys`: Listado, generación de QR, detalle de solo lectura (`survey-detail`), creación/edición exclusiva de borradores (`create-survey`) y acciones de estado (`publicar`, `volverABorrador`, `inactivar`, `reactivar`), además de resultados por encuesta y por estudiante.
+* **Vistas de Estudiante:**
+  - `user/available-surveys`: Listado de encuestas publicadas y vigentes con indicador de ya respondida.
+  - `user/scan-qr`: Escáner con cámara (`jsQR`) o código manual.
+  - `user/surveys`: Formulario reactivo con **calificación interactiva de estrellas** para preguntas de tipo `ESCALA`, opciones múltiples y respuestas abiertas.
+  - `user/responses`: Pantalla "Mis respuestas" conectada a `GET /users/me/responses`.
 
 ---
 
 ## 🚀 Guía de Pruebas con Postman y Entorno de Desarrollo
 
-### 1. Variables de Entorno (`.env`)
-Copia `.env.example` como `.env` y completa tus credenciales locales de PostgreSQL y el ID del proyecto de Firebase:
-```env
-PORT=3000
-DB_HOST=localhost
-DB_PORT=5432
-DB_USER=postgres
-DB_PASSWORD=tu_password_aqui
-DB_NAME=proyecto_encuestas
-FIREBASE_PROJECT_ID=id_de_tu_proyecto
-FRONTEND_URL=http://localhost:4200
-RATE_LIMIT_MAX=600
-LLM_API_KEY=
-LLM_MODEL=gemini-3.5-flash-lite
-LLM_TIMEOUT_MS=20000
-LLM_MAX_OUTPUT_TOKENS=512
-SUPPORT_WHATSAPP_URL=
-CHAT_RATE_LIMIT_PER_MIN=10
-CHAT_DAILY_LIMIT=50
-CHAT_GLOBAL_DAILY_LIMIT=200
-```
-
-### Base de Datos
-* **Base nueva:** ejecuta `init_database.sql`, que no borra datos y se puede repetir, y enlaza al administrador con su UID de Firebase.
-* **Base creada con la versión anterior:** ejecuta una vez `ajuste_base_existente.sql` y luego `ajuste_firebase.sql`.
-* **Asistente IA en una base existente:** ejecuta `ajuste_chat_quota.sql` para crear la tabla de contadores. No almacena mensajes ni respuestas.
-
-### 2. Ejecución del Servidor
-```bash
-# Modo desarrollo con recarga automática
-npm run dev
-
-# Compilación a JavaScript puro
-npm run build
-
-# Ejecución en producción
-npm run start
-```
-
-### 3. Colección Oficial de Postman
-El proyecto incluye el archivo listo para importar en Postman:
-`Proyecto_Encuestas.postman_collection.json`
-
-#### Flujo de Pruebas Recomendado:
-1. Importa la colección y, en la pestaña **Variables**, completa en la columna *Current value*: `firebaseApiKey`, `adminEmail`, `adminPassword`, `studentEmail` y `studentPassword`, con cuentas reales del proyecto de Firebase.
-2. Ejecuta las carpetas en orden, de la 1 a la 9, o usa **Run collection**. Cada petición guarda los IDs y el token que necesita la siguiente.
-3. La carpeta 1 inicia sesión en Firebase. Sin ese paso, las demás rutas responden 401.
-4. Las preguntas y opciones solo se modifican en borrador, por eso la publicación está en la carpeta 7.
-5. Cada ejecución crea una encuesta nueva, ya que un usuario solo puede responder una vez cada encuesta.
-6. Cada módulo incluye casos de éxito y de error (401, 403, 400, 404 y 409). Las peticiones con → indican el código esperado.
-
-Para ejecutarla desde la consola con Newman: `npm run test:api`. Variables, entorno y catálogo de casos en `docs/Pruebas/Documentos/PRUEBAS.md`.
+1. **Base de datos:** Ejecuta [`init_database.sql`](init_database.sql) (o los scripts de ajuste si ya tenías tablas creadas) y enlaza el UID de Firebase del administrador en la tabla `users`.
+2. **Servidor local:**
+   ```bash
+   npm install
+   npm run dev
+   ```
+3. **Suite de seguridad:**
+   ```bash
+   npm run test:security
+   ```
+   *(Requiere el emulador de Firebase y una base temporal cuyo nombre incluya `prueba` o `test`; ver [`SEGURIDAD.md`](SEGURIDAD.md)).*
+4. **Pruebas manuales en Postman:**
+   * Consulta [`POSTMAN_GUIA_PRUEBAS.md`](POSTMAN_GUIA_PRUEBAS.md) para ver ejemplos nuevos de cada petición y el flujo completo paso a paso.
+   * O importa directamente [`Proyecto_Encuestas.postman_collection.json`](Proyecto_Encuestas.postman_collection.json) completando en Variables `firebaseApiKey`, `adminEmail`, `adminPassword`, `studentEmail` y `studentPassword`.
