@@ -1,6 +1,6 @@
 import { Repository } from "typeorm";
-import { SurveyPort } from "../../domain/SurveyPort";
-import { Survey, SurveyStatus } from "../../domain/Survey";
+import { ReturnToDraftOutcome, SurveyPort } from "../../domain/SurveyPort";
+import { Survey, SURVEY_STATUS, SurveyStatus } from "../../domain/Survey";
 import { SurveyEntity } from "../entities/Survey";
 import { QuestionEntity } from "../entities/QuestionEntity";
 import { ResponseOptionEntity } from "../entities/ResponseOptionEntity";
@@ -82,12 +82,28 @@ export class SurveyAdapter implements SurveyPort {
 
   async findAll(includeInactive: boolean = false): Promise<Survey[]> {
     const whereClause = includeInactive ? {} : { status: 1 };
-    const entities = await this.repository.find({
-      where: whereClause,
-      relations: { questions: true },
-      order: { surveyId: "ASC" },
-    });
-    return entities.map((e) => this.toDomain(e));
+    const [entities, questionCounts] = await Promise.all([
+      this.repository.find({
+        where: whereClause,
+        order: { surveyId: "ASC" },
+      }),
+      AppDataSource.getRepository(QuestionEntity)
+        .createQueryBuilder("question")
+        .select("question.surveyId", "surveyId")
+        .addSelect("COUNT(*)", "total")
+        .where("question.status = 1")
+        .groupBy("question.surveyId")
+        .getRawMany<{ surveyId: number | string; total: number | string }>(),
+    ]);
+
+    const countMap = new Map<number, number>(
+      questionCounts.map((row) => [Number(row.surveyId), Number(row.total)])
+    );
+
+    return entities.map((e) => ({
+      ...this.toDomain(e),
+      questionCount: countMap.get(e.surveyId) ?? 0,
+    }));
   }
 
   async findById(id: number): Promise<Survey | null> {
@@ -136,6 +152,39 @@ export class SurveyAdapter implements SurveyPort {
   async updateStatus(id: number, status: SurveyStatus): Promise<boolean> {
     const result = await this.repository.update(id, { status: Number(status) });
     return (result.affected ?? 0) > 0;
+  }
+
+  /**
+   * Bloquea la fila de la encuesta (FOR UPDATE) dentro de una transacción para garantizar
+   * atomicidad entre verificar respuestas activas y devolver el estado a BORRADOR.
+   */
+  async returnToDraftIfNoResponses(id: number): Promise<ReturnToDraftOutcome> {
+    return AppDataSource.transaction(async (manager) => {
+      const rows = await manager.query(
+        `SELECT status FROM surveys WHERE survey_id = $1 FOR UPDATE`,
+        [id]
+      );
+      if (!rows || rows.length === 0) {
+        return "not_found";
+      }
+      if (Number(rows[0].status) !== SURVEY_STATUS.PUBLISHED) {
+        return "not_published";
+      }
+
+      const responseRows = await manager.query(
+        `SELECT 1 FROM survey_responses WHERE survey_id = $1 AND status = 1 LIMIT 1`,
+        [id]
+      );
+      if (responseRows && responseRows.length > 0) {
+        return "has_responses";
+      }
+
+      await manager.query(
+        `UPDATE surveys SET status = $1 WHERE survey_id = $2`,
+        [SURVEY_STATUS.DRAFT, id]
+      );
+      return "updated";
+    });
   }
 
   async deactivate(id: number): Promise<boolean> {

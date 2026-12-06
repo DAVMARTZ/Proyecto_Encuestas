@@ -1,13 +1,20 @@
 import express, { NextFunction, Request, Response } from "express";
 import cors from "cors";
 import envs from "../config/environment-vars";
-import { rateLimit, rejectNullBytes, securityHeaders } from "./securityMiddleware";
+import { AppDataSource } from "../config/data-base";
+import {
+    rateLimit,
+    rejectNullBytes,
+    rejectNullBytesInRequest,
+    securityHeaders,
+} from "./securityMiddleware";
 import userRoutes from "../routes/UserRoutes";
 import { SurveyRoutes } from "../routes/SurveyRoutes";
 import { SurveyResponseRoutes } from "../routes/surveyResponseRoutes";
 import roleRoutes from "../routes/RoleRoutes";
 import { QuestionRoutes } from "../routes/QuestionRoutes";
 import { ResponseOptionRoutes } from "../routes/ResponseOptionRoutes";
+import { ChatRoutes } from "../routes/ChatRoutes";
 
 class App {
     private app: express.Application;
@@ -21,10 +28,34 @@ class App {
 
     private middlewares(): void {
         this.app.disable("x-powered-by");
+        // Confía en el proxy inverso (Nginx) para leer la IP real del cliente en X-Forwarded-For
+        this.app.set("trust proxy", envs.TRUST_PROXY);
         this.app.use(securityHeaders);
         this.app.use(cors({ origin: envs.FRONTEND_URL.split(",").map((url) => url.trim()) }));
-        this.app.use(rateLimit(envs.RATE_LIMIT_MAX));
-        this.app.use(express.json({ limit: "5mb", verify: rejectNullBytes }));
+        this.app.use(rejectNullBytesInRequest);
+        this.app.use(rateLimit(envs.RATE_LIMIT_MAX, "global"));
+
+        // Límite de 4mb únicamente para actualización de perfil (avatarBase64); el resto de la API se acota a 256kb
+        const avatarJsonParser = express.json({ limit: "4mb", verify: rejectNullBytes });
+        const standardJsonParser = express.json({ limit: "256kb", verify: rejectNullBytes });
+        this.app.use("/api/users/:id", (req, res, next) => {
+            if (req.method === "PUT" || req.method === "PATCH") {
+                avatarJsonParser(req, res, next);
+                return;
+            }
+            next();
+        });
+        this.app.use(standardJsonParser);
+
+        // Rate limit adicional en envíos sensibles
+        this.app.use("/api/surveys/:surveyId/responses", (req, res, next) => {
+            if (req.method === "POST") {
+                rateLimit(30, "survey_submit")(req, res, next);
+                return;
+            }
+            next();
+        });
+        this.app.use("/api/chat", rateLimit(30, "chat"));
     }
 
     private routes(): void {
@@ -34,10 +65,20 @@ class App {
         this.app.use("/api", QuestionRoutes);
         this.app.use("/api", ResponseOptionRoutes);
         this.app.use("/api", SurveyResponseRoutes);
+        this.app.use("/api", ChatRoutes);
 
-        // Ruta de salud
-        this.app.get("/api/health", (_req, res) => {
-            res.json({ status: "UP" });
+        // Ruta de salud: verifica conectividad real con PostgreSQL
+        this.app.get("/api/health", async (_req, res) => {
+            try {
+                if (!AppDataSource.isInitialized) {
+                    res.status(503).json({ status: "DOWN", database: "disconnected" });
+                    return;
+                }
+                await AppDataSource.query("SELECT 1");
+                res.status(200).json({ status: "UP", database: "connected" });
+            } catch {
+                res.status(503).json({ status: "DOWN", database: "error" });
+            }
         });
     }
 

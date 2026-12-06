@@ -3,7 +3,7 @@ import { SurveyApplication } from "../../application/SurveyApplication";
 import { loadSurveyData } from "../util/surveyValidator";
 import { loadUpdateSurveyData } from "../util/survey-update-validation";
 import { isAdmin } from "../web/roleMiddleware";
-import { parseId, sendError } from "../util/http-utils";
+import { applyPagination, parseId, parsePagination, sendError } from "../util/http-utils";
 
 export class SurveyController {
   constructor(private readonly surveyApp: SurveyApplication) {}
@@ -58,8 +58,9 @@ export class SurveyController {
   getAll = async (req: Request, res: Response): Promise<void> => {
     try {
       const includeInactive = req.query.includeInactive === "true" && isAdmin(req);
+      const pagination = parsePagination(req.query as Record<string, unknown>);
       const surveys = await this.surveyApp.getAllSurveys(includeInactive, (req as any).user.userId, isAdmin(req));
-      res.status(200).json(surveys);
+      res.status(200).json(applyPagination(surveys, pagination, res));
     } catch (error) {
       sendError(res, error);
     }

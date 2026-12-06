@@ -6,6 +6,13 @@ export interface User {
     email: string;
     firebaseUid?: string;
     avatarBase64?: string;
+    bio?: string | null;
+    career?: string | null;
+    semester?: number | null;
+    studentCode?: string | null;
+    phone?: string | null;
+    academicGroup?: string | null;
+    classroom?: string | null;
     createdAt?: Date;
     status: UserStatus;
     roleId?: number;

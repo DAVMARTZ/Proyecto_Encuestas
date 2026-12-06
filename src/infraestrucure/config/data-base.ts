@@ -7,6 +7,7 @@ import { QuestionEntity } from '../entities/QuestionEntity';
 import { ResponseOptionEntity } from '../entities/ResponseOptionEntity';
 import { SurveyResponseEntity } from '../entities/SurveyResponseEntity';
 import { ResponseDetailEntity } from '../entities/ResponseDetailEntity';
+import { ChatQuotaEntity } from '../entities/ChatQuotaEntity';
 
 export const AppDataSource = new DataSource({
     type: "postgres",
@@ -25,6 +26,7 @@ export const AppDataSource = new DataSource({
         ResponseOptionEntity,
         SurveyResponseEntity,
         ResponseDetailEntity,
+        ChatQuotaEntity,
     ],
 });
 

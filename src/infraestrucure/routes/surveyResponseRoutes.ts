@@ -28,6 +28,14 @@ router.post(
 // Consultar las encuestas respondidas por el usuario de la sesión
 router.get("/users/me/responses", authenticateToken, responseController.getMine);
 
+// Consultar analítica segmentada por grupo, salón, carrera, semestre y encuesta (Solo Admin)
+router.get(
+  "/analytics/groups",
+  authenticateToken,
+  authorizeRole(ROLES.ADMIN),
+  responseController.getGroupAnalytics
+);
+
 // Consultar el dashboard de un estudiante (Solo Admin)
 router.get(
   "/students/:studentId/dashboard",

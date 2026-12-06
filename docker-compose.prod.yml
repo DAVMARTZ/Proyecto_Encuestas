@@ -1,0 +1,77 @@
+# =============================================================================
+# DOCKER COMPOSE FULLSTACK DESDE DOCKER HUB (PRODUCCIÓN / STAGING)
+# Uso rápido (no requiere compilar código fuente):
+#   1. Crea un archivo .env con DB_PASSWORD, FIREBASE_PROJECT_ID y DOCKERHUB_USERNAME
+#   2. docker compose -f docker-compose.prod.yml pull
+#   3. docker compose -f docker-compose.prod.yml up -d
+# =============================================================================
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: encuestas_db_prod
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en tu archivo .env}
+      POSTGRES_DB: ${DB_NAME:-proyecto_encuestas}
+      TZ: America/Bogota
+    ports:
+      - "127.0.0.1:${DB_HOST_PORT:-5433}:5432"
+    volumes:
+      - encuestas_pgdata_prod:/var/lib/postgresql/data
+      - ./init_database.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-proyecto_encuestas}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - encuestas_net
+
+  backend:
+    image: ${DOCKERHUB_USERNAME:?Define DOCKERHUB_USERNAME en tu .env}/encuestas-ue-backend:${IMAGE_TAG:-latest}
+    container_name: encuestas_backend_prod
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 5432
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      FIREBASE_CHECK_REVOKED: ${FIREBASE_CHECK_REVOKED:-false}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - encuestas_net
+
+  frontend:
+    image: ${DOCKERHUB_USERNAME:?Define DOCKERHUB_USERNAME en tu .env}/encuestas-ue-frontend:${IMAGE_TAG:-latest}
+    container_name: encuestas_frontend_prod
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-8083}:80"
+    networks:
+      - encuestas_net
+
+volumes:
+  encuestas_pgdata_prod:
+
+networks:
+  encuestas_net:
+    driver: bridge

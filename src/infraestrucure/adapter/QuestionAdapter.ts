@@ -93,17 +93,25 @@ export class QuestionAdapter implements QuestionPort {
   }
 
   async updateQuestion(id: number, question: Partial<QuestionDomain>): Promise<boolean> {
-    const existing = await this.repository.findOne({ where: { questionId: id } });
-    if (!existing) return false;
+    return AppDataSource.transaction(async (manager) => {
+      const questionRepo = manager.getRepository(QuestionEntity);
+      const existing = await questionRepo.findOne({ where: { questionId: id } });
+      if (!existing) return false;
 
-    if (question.questionText !== undefined) existing.questionText = question.questionText;
-    if (question.questionType !== undefined) existing.questionType = question.questionType;
-    if (question.isRequired !== undefined) existing.isRequired = question.isRequired;
-    if (question.displayOrder !== undefined) existing.displayOrder = question.displayOrder;
-    if (question.status !== undefined) existing.status = Number(question.status);
+      if (question.questionText !== undefined) existing.questionText = question.questionText;
+      if (question.questionType !== undefined) existing.questionType = question.questionType;
+      if (question.isRequired !== undefined) existing.isRequired = question.isRequired;
+      if (question.displayOrder !== undefined) existing.displayOrder = question.displayOrder;
+      if (question.status !== undefined) existing.status = Number(question.status);
 
-    await this.repository.save(existing);
-    return true;
+      await questionRepo.save(existing);
+
+      // Si la pregunta pasa a Abierta, inactivar sus opciones previas para no dejar opciones huérfanas activas
+      if (question.questionType === "Abierta") {
+        await manager.getRepository(ResponseOptionEntity).update({ questionId: id }, { status: 0 });
+      }
+      return true;
+    });
   }
 
   async deactivateQuestion(id: number): Promise<boolean> {

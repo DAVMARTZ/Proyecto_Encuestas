@@ -23,6 +23,25 @@ function validateEmail(data:any): ValidationEmail {
     return { error, value };
 }
 
+export const isAllowedInstitutionalEmail = (
+    email: string | undefined | null,
+    allowedDomain: string
+): boolean => {
+    const normalizedDomain = allowedDomain.trim().toLowerCase().replace(/^@+/, "");
+    if (!normalizedDomain) {
+        return true;
+    }
+    if (!email || typeof email !== "string") {
+        return false;
+    }
+    const normalizedEmail = email.trim().toLowerCase();
+    const parts = normalizedEmail.split("@");
+    if (parts.length !== 2 || !parts[0]) {
+        return false;
+    }
+    return parts[1] === normalizedDomain;
+};
+
 export const loadEmail = (data: any): ReturnEmail => {
     const result = validateEmail(data);
     if (result.error) {

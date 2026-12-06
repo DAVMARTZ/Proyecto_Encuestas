@@ -2,6 +2,8 @@ import type { Request, Response, NextFunction } from "express";
 import { UserApplication } from "../../application/UserApplication";
 import { UserAdapter } from "../adapter/UserAdapter";
 import { firebaseAuth } from "../config/firebase";
+import envs from "../config/environment-vars";
+import { isAllowedInstitutionalEmail } from "../util/email-validation";
 import { sendError } from "../util/http-utils";
 
 const userApp = new UserApplication(new UserAdapter());
@@ -19,11 +21,25 @@ export async function authenticateToken(req: Request, res: Response, next: NextF
         return;
     }
 
-    let identity: { uid: string; email?: string; name?: string };
+    let identity: { uid: string; email?: string; email_verified?: boolean; name?: string };
     try {
-        identity = await firebaseAuth.verifyIdToken(token);
+        identity = await firebaseAuth.verifyIdToken(token, envs.FIREBASE_CHECK_REVOKED);
     } catch (error) {
         res.status(401).json({ error: "Token inválido o expirado" });
+        return;
+    }
+
+    if (envs.ALLOWED_EMAIL_DOMAIN && !isAllowedInstitutionalEmail(identity.email, envs.ALLOWED_EMAIL_DOMAIN)) {
+        res.status(403).json({
+            error: `Solo se permiten correos institucionales (@${envs.ALLOWED_EMAIL_DOMAIN})`,
+        });
+        return;
+    }
+
+    if (envs.REQUIRE_EMAIL_VERIFIED && identity.email_verified !== true) {
+        res.status(403).json({
+            error: "Debes verificar tu correo institucional antes de ingresar. Revisa tu bandeja de entrada.",
+        });
         return;
     }
 

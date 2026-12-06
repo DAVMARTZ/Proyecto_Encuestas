@@ -37,14 +37,16 @@ Las pruebas usaron el servidor real, PostgreSQL temporal y el emulador oficial d
 | Categoría | Qué ataca |
 |---|---|
 | A. Autenticación | Tokens ausentes, basura, de otro proyecto, expirados o sin sujeto; esquemas incorrectos; usuario inactivo; apropiarse del correo del administrador |
-| B. Autorización | Matriz de 46 rutas: sin token y como estudiante |
+| B. Autorización | Matriz de las 48 rutas del API: sin token y como estudiante |
 | C. Acceso a datos de otros | Perfiles ajenos, borradores y encuestas inactivas |
 | D. Asignación masiva | Rol, estado, dueño, UID, correo y `__proto__` enviados en el cuerpo |
 | E. Inyección | SQL en rutas, consultas y cuerpo; objetos en lugar de textos; HTML; bytes nulos; prototipos |
-| F. Reglas de negocio | Responder borradores, doble respuesta, 6 envíos simultáneos, editar publicadas |
+| F. Reglas de negocio | Responder borradores, doble respuesta, 6 envíos simultáneos, editar publicadas, dashboard por estudiante |
 | G. Límites de recursos | Cuerpos, textos y listas enormes; JSON muy anidado |
 | H. Fugas de información | Trazas, mensajes de base de datos, cabeceras, CORS, datos internos |
 | I. Límite de peticiones | Ráfagas |
+
+**Actualización del 1 de diciembre de 2026:** la suite incluye ahora `GET /users/students` y `GET /students/:studentId/dashboard`: permisos, IDs hostiles, administrador e inactivos ocultos, contenido de respondidas y pendientes, y datos expuestos. Resultado: **217 de 217**, sobre una base y un emulador limpios.
 
 ---
 
@@ -116,6 +118,16 @@ Cabeceras aplicadas: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Poli
 | Detalles por envío | 500 |
 | Peticiones por IP | 600 por minuto |
 
+**Asistente IA**
+
+* `POST /api/chat/help` requiere autenticación y solo utiliza la guía del rol tomado de la sesión. No consulta respuestas de encuestas.
+* `POST /api/chat/summary` requiere rol ADMIN. Al proveedor se envían métricas calculadas por el backend y, para preguntas abiertas, hasta 30 respuestas de 300 caracteres por pregunta, con correos y teléfonos enmascarados. No se envían nombres ni IDs de usuarios al proveedor. El texto libre aún podría contener datos personales que las expresiones de enmascarado no detecten.
+* Los mensajes y las respuestas del proveedor no se registran en logs. La solicitud de Gemini usa `store: false`; esto no cambia las condiciones de uso del nivel gratuito, que podrían permitir al proveedor usar solicitudes para mejorar sus productos.
+* Cuotas compartidas en PostgreSQL, por ventanas UTC: 10 solicitudes por persona/minuto, 50 por persona/día y 200 globales/día. La tabla conserva el ID interno y contadores, no el contenido de las conversaciones.
+* Sin `LLM_API_KEY`, la aplicación arranca normalmente y los endpoints devuelven 503. `SUPPORT_WHATSAPP_URL` queda vacío si no se configura.
+
+La suite HTTP `npm run test:security` no se ejecutó en esta etapa: su protección detuvo la prueba porque no estaban configurados los destinos locales de API, emulador Firebase y base de pruebas. Las pruebas focalizadas del chat sí pasaron y no se conectan a servicios externos.
+
 **Front:** interceptor restringido a la API, script del CDN eliminado, Angular actualizado y límite en la respuesta abierta.
 
 ---
@@ -186,7 +198,7 @@ La suite se niega a ejecutarse si la API o el emulador no son locales, o si el n
 
 | # | Acción |
 |---|---|
-| 5 | `environment.development.ts` está versionado, aunque el equipo definió que no debe subirse. La API key web no es una contraseña, pero conviene sacarlo: agrégalo a `encuestas-ue/.gitignore` y ejecuta `git rm --cached encuestas-ue/src/environment/environment.development.ts` |
+| 5 | Resuelto: `environment.development.ts` ya no está versionado y figura en `encuestas-ue/.gitignore`. Solo se versiona `environment.example.ts` |
 
 **Antes de publicar en producción**
 
@@ -206,7 +218,7 @@ La suite se niega a ejecutarse si la API o el emulador no son locales, o si el n
 | 12 | Quedan 7 vulnerabilidades moderadas en dependencias del backend (`glob` y `minimatch` por `typeorm`; `gaxios` y otras por el módulo de Firestore de `firebase-admin`) | No son alcanzables: las entidades se registran como clases, sin rutas con comodines, y la API no usa Firestore. Corregirlas exige migrar a TypeORM 1.x, un cambio mayor que debe planearse aparte |
 | 13 | La clave JWT antigua sigue en el historial público de Git | Ya no tiene uso: el sistema dejó de usar JWT propios |
 | 14 | Una cuenta deshabilitada solo en la consola de Firebase sigue activa hasta que venza su token (máximo 1 hora) | Comprobarlo en cada petición exige credenciales de servicio. Para bloquear al instante se usa **Inactivar** en la aplicación |
-| 15 | El límite de peticiones se guarda en la memoria de cada proceso | Suficiente con un solo servidor; varias instancias necesitarían un almacén compartido |
+| 15 | El límite general por IP se guarda en la memoria de cada proceso | Ese límite sigue siendo local; los endpoints del asistente añaden cuotas compartidas en PostgreSQL, pero no cambian el rate limit general |
 
 **Mantenimiento**
 

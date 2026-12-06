@@ -1,4 +1,14 @@
-import { SentimentCount, StatisticsFilters, StudentDashboard, SurveyResponsePort, SurveyStatistics } from "../domain/SurveyResponsePort";
+import {
+  GroupAnalyticsBucket,
+  GroupAnalyticsFilters,
+  GroupAnalyticsReport,
+  GroupByDimension,
+  SentimentCount,
+  StatisticsFilters,
+  StudentDashboard,
+  SurveyResponsePort,
+  SurveyStatistics,
+} from "../domain/SurveyResponsePort";
 import { ResponseDetail, SurveyResponse } from "../domain/SurveyResponse";
 import { SurveyPort } from "../domain/SurveyPort";
 import { Survey, SURVEY_STATUS } from "../domain/Survey";
@@ -190,6 +200,217 @@ export class SurveyResponseApplication {
     });
 
     return { student, answeredSurveys, pendingSurveys };
+  }
+
+  /**
+   * Analítica segmentada por grupo, salón, carrera o semestre con filtros combinables (incluyendo encuesta).
+   */
+  async getGroupAnalytics(filters: GroupAnalyticsFilters = {}): Promise<GroupAnalyticsReport> {
+    const groupBy: GroupByDimension = filters.groupBy ?? "academicGroup";
+
+    const [allStudents, responsePairs, allSurveys] = await Promise.all([
+      this.responsePort.getActiveStudentsForAnalytics(),
+      this.responsePort.getActiveResponsePairs(filters.surveyId),
+      this.surveyPort.findAll(true),
+    ]);
+
+    const academicGroups = Array.from(
+      new Set(allStudents.map((s) => s.academicGroup?.trim()).filter((v): v is string => Boolean(v)))
+    ).sort((a, b) => a.localeCompare(b, "es"));
+
+    const classrooms = Array.from(
+      new Set(allStudents.map((s) => s.classroom?.trim()).filter((v): v is string => Boolean(v)))
+    ).sort((a, b) => a.localeCompare(b, "es"));
+
+    const careers = Array.from(
+      new Set(allStudents.map((s) => s.career?.trim()).filter((v): v is string => Boolean(v)))
+    ).sort((a, b) => a.localeCompare(b, "es"));
+
+    const semesters = Array.from(
+      new Set(allStudents.map((s) => s.semester).filter((v): v is number => typeof v === "number"))
+    ).sort((a, b) => a - b);
+
+    const visibleSurveys = allSurveys.filter(
+      (s) => s.surveyId && Number(s.status) !== SURVEY_STATUS.DRAFT
+    );
+
+    const matchesText = (actual: string | null | undefined, expected: string | undefined): boolean => {
+      if (!expected) return true;
+      const clean = actual?.trim() ?? "";
+      if (expected === "SIN_ASIGNAR") return clean === "";
+      return clean.toLocaleLowerCase() === expected.trim().toLocaleLowerCase();
+    };
+
+    const filteredStudents = allStudents.filter((student) => {
+      if (!matchesText(student.academicGroup, filters.academicGroup)) return false;
+      if (!matchesText(student.classroom, filters.classroom)) return false;
+      if (!matchesText(student.career, filters.career)) return false;
+      if (filters.semester !== undefined && student.semester !== filters.semester) return false;
+      return true;
+    });
+
+    const targetSurveys = filters.surveyId
+      ? visibleSurveys.filter((s) => s.surveyId === filters.surveyId)
+      : visibleSurveys;
+
+    const now = Date.now();
+    const openSurveysForPending = targetSurveys.filter(
+      (s) =>
+        Number(s.status) === SURVEY_STATUS.PUBLISHED &&
+        (!s.closeDate || new Date(s.closeDate).getTime() > now)
+    );
+
+    const responsesByUser = new Map<number, Set<number>>();
+    for (const pair of responsePairs) {
+      let set = responsesByUser.get(pair.userId);
+      if (!set) {
+        set = new Set<number>();
+        responsesByUser.set(pair.userId, set);
+      }
+      set.add(pair.surveyId);
+    }
+
+    const bucketMap = new Map<string, { label: string; sortKey: number | string; students: typeof filteredStudents }>();
+
+    for (const student of filteredStudents) {
+      let key = "SIN_ASIGNAR";
+      let label = "Sin asignar";
+      let sortKey: number | string = "\uffff";
+
+      if (groupBy === "academicGroup" && student.academicGroup?.trim()) {
+        key = student.academicGroup.trim();
+        label = key;
+        sortKey = key.toLocaleLowerCase();
+      } else if (groupBy === "classroom" && student.classroom?.trim()) {
+        key = student.classroom.trim();
+        label = key;
+        sortKey = key.toLocaleLowerCase();
+      } else if (groupBy === "career" && student.career?.trim()) {
+        key = student.career.trim();
+        label = key;
+        sortKey = key.toLocaleLowerCase();
+      } else if (groupBy === "semester" && typeof student.semester === "number") {
+        key = String(student.semester);
+        label = `Semestre ${student.semester}`;
+        sortKey = student.semester;
+      }
+
+      const existing = bucketMap.get(key);
+      if (existing) {
+        existing.students.push(student);
+      } else {
+        bucketMap.set(key, { label, sortKey, students: [student] });
+      }
+    }
+
+    const targetSurveyIds = new Set(targetSurveys.map((s) => s.surveyId as number));
+
+    const groups: GroupAnalyticsBucket[] = Array.from(bucketMap.entries())
+      .sort(([, a], [, b]) => {
+        if (typeof a.sortKey === "number" && typeof b.sortKey === "number") {
+          return a.sortKey - b.sortKey;
+        }
+        return String(a.sortKey).localeCompare(String(b.sortKey), "es");
+      })
+      .map(([key, bucket]) => {
+        let respondedStudents = 0;
+        let totalResponses = 0;
+        let pendingCount = 0;
+
+        const students = bucket.students.map((student) => {
+          const userSet = responsesByUser.get(student.id) ?? new Set<number>();
+          let answeredCount = 0;
+          for (const surveyId of userSet) {
+            if (targetSurveyIds.has(surveyId)) answeredCount++;
+          }
+          const studentPending = openSurveysForPending.filter((s) => !userSet.has(s.surveyId as number)).length;
+
+          if (answeredCount > 0) respondedStudents++;
+          totalResponses += answeredCount;
+          pendingCount += studentPending;
+
+          return {
+            id: student.id,
+            name: student.name,
+            email: student.email,
+            career: student.career ?? null,
+            semester: student.semester ?? null,
+            academicGroup: student.academicGroup ?? null,
+            classroom: student.classroom ?? null,
+            answeredCount,
+            pendingCount: studentPending,
+          };
+        });
+
+        const surveys = targetSurveys.map((survey) => {
+          const surveyId = survey.surveyId as number;
+          const isOpen =
+            Number(survey.status) === SURVEY_STATUS.PUBLISHED &&
+            (!survey.closeDate || new Date(survey.closeDate).getTime() > now);
+          let responsesCount = 0;
+          for (const student of bucket.students) {
+            if (responsesByUser.get(student.id)?.has(surveyId)) {
+              responsesCount++;
+            }
+          }
+          const pendingStudents = isOpen ? Math.max(0, bucket.students.length - responsesCount) : 0;
+          const participationRate =
+            bucket.students.length > 0 ? Math.min(100, Math.round((responsesCount * 100) / bucket.students.length)) : 0;
+
+          return {
+            surveyId,
+            title: survey.title,
+            closeDate: survey.closeDate ?? null,
+            responsesCount,
+            pendingStudents,
+            participationRate,
+          };
+        });
+
+        const expectedTotal = bucket.students.length * targetSurveys.length;
+        const participationRate =
+          expectedTotal > 0 ? Math.min(100, Math.round((totalResponses * 100) / expectedTotal)) : 0;
+
+        return {
+          key,
+          label: bucket.label,
+          studentCount: bucket.students.length,
+          respondedStudents,
+          totalResponses,
+          pendingCount,
+          participationRate,
+          surveys,
+          students,
+        };
+      });
+
+    const totalStudents = filteredStudents.length;
+    const totalResponses = groups.reduce((acc, g) => acc + g.totalResponses, 0);
+    const totalExpected = totalStudents * targetSurveys.length;
+    const avgParticipation =
+      totalExpected > 0 ? Math.min(100, Math.round((totalResponses * 100) / totalExpected)) : 0;
+
+    return {
+      groupBy,
+      availableFilters: {
+        academicGroups,
+        classrooms,
+        careers,
+        semesters,
+        surveys: visibleSurveys.map((s) => ({
+          surveyId: s.surveyId as number,
+          title: s.title,
+          status: Number(s.status),
+        })),
+      },
+      summary: {
+        totalStudents,
+        activeGroups: groups.length,
+        totalResponses,
+        avgParticipation,
+      },
+      groups,
+    };
   }
 
   /**

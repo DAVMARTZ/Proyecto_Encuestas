@@ -32,16 +32,19 @@ export class SurveyApplication {
    * activas tiene cada una y si el usuario de la sesión ya la respondió.
    */
   async getAllSurveys(includeInactive: boolean, userId: number, isAdmin: boolean = false): Promise<Survey[]> {
-    const surveys = await this.surveyPort.findAll(includeInactive);
-    const responded = await this.responsePort.getRespondedSurveyIds(userId);
-    const counts = await this.responsePort.countResponsesBySurvey();
+    const [surveys, responded, counts] = await Promise.all([
+      this.surveyPort.findAll(includeInactive),
+      this.responsePort.getRespondedSurveyIds(userId),
+      this.responsePort.countResponsesBySurvey(),
+    ]);
+    const respondedSet = new Set(responded);
 
     return surveys.map((survey) => {
       const { questions, ...data } = survey;
       const summary = {
         ...data,
-        questionCount: this.activeQuestions(survey).length,
-        answered: responded.includes(survey.surveyId as number),
+        questionCount: survey.questionCount ?? this.activeQuestions(survey).length,
+        answered: respondedSet.has(survey.surveyId as number),
         responseCount: counts[survey.surveyId as number] ?? 0,
       };
       return isAdmin ? summary : this.forRespondent(summary);
@@ -58,8 +61,8 @@ export class SurveyApplication {
       throw new Error("La encuesta solicitada no existe.");
     }
     if (isAdmin) {
-      const counts = await this.responsePort.countResponsesBySurvey();
-      return { ...survey, responseCount: counts[id] ?? 0 };
+      const responseCount = await this.responsePort.countResponsesForSurvey(id);
+      return { ...survey, responseCount };
     }
     if (Number(survey.status) !== SURVEY_STATUS.PUBLISHED) {
       throw new Error("La encuesta solicitada no existe.");
@@ -128,21 +131,17 @@ export class SurveyApplication {
    * Devuelve a borrador una encuesta publicada que todavía no tiene respuestas.
    */
   async returnToDraft(id: number): Promise<boolean> {
-    const survey = await this.surveyPort.findById(id);
-
-    if (!survey) {
+    const outcome = await this.surveyPort.returnToDraftIfNoResponses(id);
+    if (outcome === "not_found") {
       throw new Error("La encuesta no existe.");
     }
-    if (Number(survey.status) !== SURVEY_STATUS.PUBLISHED) {
+    if (outcome === "not_published") {
       throw new Error("Solo las encuestas publicadas pueden volver a borrador.");
     }
-
-    const counts = await this.responsePort.countResponsesBySurvey();
-    if ((counts[id] ?? 0) > 0) {
+    if (outcome === "has_responses") {
       throw new Error("No se puede volver a borrador una encuesta que ya tiene respuestas.");
     }
-
-    return await this.surveyPort.updateStatus(id, SURVEY_STATUS.DRAFT);
+    return true;
   }
 
   /**
@@ -173,6 +172,9 @@ export class SurveyApplication {
     if (Number(survey.status) !== SURVEY_STATUS.INACTIVE) {
       throw new Error("Solo se pueden reactivar encuestas inactivas.");
     }
+    if (survey.closeDate && new Date(survey.closeDate) < new Date()) {
+      throw new Error("La fecha de cierre de la encuesta ya pasó.");
+    }
     this.validateQuestionsToPublish(survey);
 
     return await this.surveyPort.activate(id);
@@ -201,8 +203,20 @@ export class SurveyApplication {
 
     for (const question of questions) {
       const activeOptions = (question.options ?? []).filter((opt) => Number(opt.status) === 1);
-      if (question.questionType !== "Abierta" && activeOptions.length === 0) {
-        throw new Error(`La pregunta "${question.questionText}" necesita al menos una opción activa.`);
+      if (question.questionType === "Seleccion Multiple" && activeOptions.length < 2) {
+        throw new Error(`La pregunta "${question.questionText}" necesita al menos dos opciones activas.`);
+      }
+      if (question.questionType === "Escala") {
+        if (activeOptions.length < 2) {
+          throw new Error(`La pregunta de escala "${question.questionText}" necesita al menos dos niveles activos.`);
+        }
+        const invalidScale = activeOptions.some((opt) => {
+          const val = Number(opt.optionText);
+          return !Number.isInteger(val) || val < 1 || val > 5;
+        });
+        if (invalidScale) {
+          throw new Error(`La pregunta de escala "${question.questionText}" solo admite valores numéricos entre 1 y 5.`);
+        }
       }
     }
   }
