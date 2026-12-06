@@ -9,6 +9,10 @@ export type ReturnEnvironmentVars = {
     DB_PASSWORD:string;
     DB_NAME:string;
     FIREBASE_PROJECT_ID:string;
+    FIREBASE_CHECK_REVOKED:boolean;
+    TRUST_PROXY:number;
+    ALLOWED_EMAIL_DOMAIN:string;
+    REQUIRE_EMAIL_VERIFIED:boolean;
     FRONTEND_URL:string;
     RATE_LIMIT_MAX:number;
     LLM_API_KEY: string;
@@ -34,6 +38,10 @@ function validateEnVars(vars: NodeJS.ProcessEnv): ValidationEnvironmentVars {
         DB_PASSWORD: joi.string().allow("").optional(),
         DB_NAME: joi.string().required(),
         FIREBASE_PROJECT_ID: joi.string().required(),
+        FIREBASE_CHECK_REVOKED: joi.boolean().truthy("true", "1").falsy("false", "0").default(false),
+        TRUST_PROXY: joi.number().integer().min(0).max(5).default(1),
+        ALLOWED_EMAIL_DOMAIN: joi.string().trim().lowercase().empty("").default("uniempresarial.edu.co"),
+        REQUIRE_EMAIL_VERIFIED: joi.boolean().truthy("true", "1").falsy("false", "0").default(true),
         FRONTEND_URL: joi.string().default("http://localhost:4200"), // Si hay varias, separadas por coma
         RATE_LIMIT_MAX: joi.number().integer().positive().default(600), // Peticiones por minuto y por IP
         LLM_API_KEY: joi.string().trim().allow("").default(""),
@@ -66,6 +74,10 @@ const loadEnvVars = () : ReturnEnvironmentVars => {
         DB_PASSWORD: value.DB_PASSWORD,
         DB_NAME: value.DB_NAME,
         FIREBASE_PROJECT_ID: value.FIREBASE_PROJECT_ID,
+        FIREBASE_CHECK_REVOKED: Boolean(value.FIREBASE_CHECK_REVOKED),
+        TRUST_PROXY: Number(value.TRUST_PROXY),
+        ALLOWED_EMAIL_DOMAIN: value.ALLOWED_EMAIL_DOMAIN.replace(/^@+/, ""),
+        REQUIRE_EMAIL_VERIFIED: Boolean(value.REQUIRE_EMAIL_VERIFIED),
         FRONTEND_URL: value.FRONTEND_URL,
         RATE_LIMIT_MAX: value.RATE_LIMIT_MAX,
         LLM_API_KEY: value.LLM_API_KEY,

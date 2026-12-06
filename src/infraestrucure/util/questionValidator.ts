@@ -1,4 +1,5 @@
 import joi from "joi";
+import { normalizeSingleLine } from "./surveyValidator";
 
 export type ReturnQuestionOptionData = {
   optionText: string;
@@ -38,25 +39,46 @@ export type ReturnUpdateOptionData = Partial<{
   status: number;
 }>;
 
-// Esquemas Joi
+function validateUniqueOptionTexts(
+  options: Array<{ optionText: string }> | undefined,
+  helpers: joi.CustomHelpers
+) {
+  if (!options) return options;
+  const seen = new Set<string>();
+  for (const opt of options) {
+    const key = normalizeSingleLine(opt.optionText).toLowerCase();
+    if (seen.has(key)) {
+      return helpers.message({
+        custom: "No puede haber opciones de respuesta duplicadas en la misma pregunta.",
+      });
+    }
+    seen.add(key);
+  }
+  return options;
+}
+
+// Esquemas Joi estrictos (stripUnknown elimina cualquier propiedad no declarada)
 const optionSchema = joi.object({
-  optionText: joi.string().trim().max(300).required().messages({
+  optionText: joi.string().trim().min(1).max(300).required().messages({
     "string.empty": "El texto de la opción no puede estar vacío.",
+    "string.min": "El texto de la opción no puede estar vacío.",
     "string.max": "El texto de la opción supera los 300 caracteres permitidos.",
     "any.required": "El texto de la opción es obligatorio.",
   }),
   displayOrder: joi.number().integer().min(1).optional(),
   status: joi.number().valid(0, 1).optional().default(1),
   questionId: joi.number().integer().positive().optional(),
-}).unknown(true);
+});
 
 const questionSchema = joi.object({
   surveyId: joi.number().integer().positive().required().messages({
     "number.base": "El ID de la encuesta debe ser un número entero.",
     "any.required": "El ID de la encuesta es obligatorio.",
   }),
-  questionText: joi.string().trim().max(500).required().messages({
+  questionText: joi.string().trim().min(5).max(500).required().messages({
     "string.empty": "El enunciado de la pregunta es obligatorio.",
+    "string.min": "El enunciado de la pregunta debe tener al menos 5 caracteres.",
+    "string.max": "El enunciado de la pregunta no puede superar los 500 caracteres.",
     "any.required": "El enunciado de la pregunta es obligatorio.",
   }),
   questionType: joi.string().valid("Escala", "Abierta", "Seleccion Multiple").required().messages({
@@ -66,27 +88,81 @@ const questionSchema = joi.object({
   isRequired: joi.boolean().default(true),
   displayOrder: joi.number().integer().min(1).optional(),
   status: joi.number().valid(0, 1).optional().default(1),
-  options: joi.array().items(optionSchema).max(50).unique("displayOrder", { ignoreUndefined: true }).optional().messages({
-    "array.unique": "No puede haber dos opciones con el mismo orden.",
+  options: joi.when("questionType", {
+    is: "Abierta",
+    then: joi.array().max(0).optional().messages({
+      "array.max": "Las preguntas abiertas no admiten opciones de respuesta.",
+    }),
+    otherwise: joi
+      .array()
+      .items(optionSchema)
+      .max(50)
+      .unique("displayOrder", { ignoreUndefined: true })
+      .custom(validateUniqueOptionTexts)
+      .optional()
+      .messages({
+        "array.max": "No se permiten más de 50 opciones por pregunta.",
+        "array.unique": "No puede haber dos opciones con el mismo orden.",
+      }),
   }),
-}).unknown(true);
+});
 
 const updateQuestionSchema = joi.object({
-  questionText: joi.string().trim().max(500).optional(),
+  questionText: joi.string().trim().min(5).max(500).optional().messages({
+    "string.min": "El enunciado de la pregunta debe tener al menos 5 caracteres.",
+    "string.max": "El enunciado de la pregunta no puede superar los 500 caracteres.",
+  }),
   questionType: joi.string().valid("Escala", "Abierta", "Seleccion Multiple").optional(),
   isRequired: joi.boolean().optional(),
   displayOrder: joi.number().integer().min(1).optional(),
   status: joi.number().valid(0, 1).optional(),
-}).unknown(true);
+});
 
 const updateOptionSchema = joi.object({
-  optionText: joi.string().trim().max(300).optional(),
+  optionText: joi.string().trim().min(1).max(300).optional().messages({
+    "string.empty": "El texto de la opción no puede estar vacío.",
+    "string.max": "El texto de la opción supera los 300 caracteres permitidos.",
+  }),
   displayOrder: joi.number().integer().min(1).optional(),
   status: joi.number().valid(0, 1).optional(),
-}).unknown(true);
+});
+
+function normalizeQuestionPayload(data: any): any {
+  if (!data || typeof data !== "object") return data;
+  return {
+    ...data,
+    questionText:
+      typeof data.questionText === "string" ? normalizeSingleLine(data.questionText) : data.questionText,
+    options: Array.isArray(data.options)
+      ? data.options.map((opt: any) =>
+          opt && typeof opt === "object"
+            ? {
+                ...opt,
+                optionText:
+                  typeof opt.optionText === "string"
+                    ? normalizeSingleLine(opt.optionText)
+                    : opt.optionText,
+              }
+            : opt
+        )
+      : data.options,
+  };
+}
+
+function normalizeOptionPayload(data: any): any {
+  if (!data || typeof data !== "object") return data;
+  return {
+    ...data,
+    optionText:
+      typeof data.optionText === "string" ? normalizeSingleLine(data.optionText) : data.optionText,
+  };
+}
 
 export const loadQuestionData = (data: any): ReturnQuestionData => {
-  const { error, value } = questionSchema.validate(data, { abortEarly: false });
+  const { error, value } = questionSchema.validate(normalizeQuestionPayload(data), {
+    abortEarly: false,
+    stripUnknown: true,
+  });
   if (error) {
     const message = error.details.map((d) => d.message).join(", ");
     throw new Error(message);
@@ -95,7 +171,10 @@ export const loadQuestionData = (data: any): ReturnQuestionData => {
 };
 
 export const loadUpdateQuestionData = (data: any): ReturnUpdateQuestionData => {
-  const { error, value } = updateQuestionSchema.validate(data, { abortEarly: false, stripUnknown: true });
+  const { error, value } = updateQuestionSchema.validate(normalizeQuestionPayload(data), {
+    abortEarly: false,
+    stripUnknown: true,
+  });
   if (error) {
     const message = error.details.map((d) => d.message).join(", ");
     throw new Error(message);
@@ -104,7 +183,10 @@ export const loadUpdateQuestionData = (data: any): ReturnUpdateQuestionData => {
 };
 
 export const loadOptionData = (data: any): ReturnOptionData => {
-  const { error, value } = optionSchema.validate(data, { abortEarly: false });
+  const { error, value } = optionSchema.validate(normalizeOptionPayload(data), {
+    abortEarly: false,
+    stripUnknown: true,
+  });
   if (error) {
     const message = error.details.map((d) => d.message).join(", ");
     throw new Error(message);
@@ -113,7 +195,10 @@ export const loadOptionData = (data: any): ReturnOptionData => {
 };
 
 export const loadUpdateOptionData = (data: any): ReturnUpdateOptionData => {
-  const { error, value } = updateOptionSchema.validate(data, { abortEarly: false, stripUnknown: true });
+  const { error, value } = updateOptionSchema.validate(normalizeOptionPayload(data), {
+    abortEarly: false,
+    stripUnknown: true,
+  });
   if (error) {
     const message = error.details.map((d) => d.message).join(", ");
     throw new Error(message);

@@ -15,7 +15,11 @@ export class ResponseOptionController {
 
   create = async (req: Request, res: Response): Promise<Response> => {
     try {
-      const questionId = req.params.questionId ? Number(req.params.questionId) : Number(req.body.questionId);
+      const rawQuestionId = req.params.questionId ?? String(req.body?.questionId ?? "");
+      const questionId = parseId(rawQuestionId);
+      if (questionId === null) {
+        return res.status(400).json({ error: "ID de pregunta inválido. Debe ser un entero positivo." });
+      }
       const data = loadOptionData({
         ...req.body,
         questionId,

@@ -15,7 +15,11 @@ export class QuestionController {
 
   create = async (req: Request, res: Response): Promise<Response> => {
     try {
-      const surveyId = req.params.surveyId ? Number(req.params.surveyId) : Number(req.body.surveyId);
+      const rawSurveyId = req.params.surveyId ?? String(req.body?.surveyId ?? "");
+      const surveyId = parseId(rawSurveyId);
+      if (surveyId === null) {
+        return res.status(400).json({ error: "ID de encuesta inválido. Debe ser un entero positivo." });
+      }
       const data = loadQuestionData({
         ...req.body,
         surveyId,

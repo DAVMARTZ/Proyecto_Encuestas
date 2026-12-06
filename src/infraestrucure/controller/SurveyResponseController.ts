@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { SurveyResponseApplication } from "../../application/SurveyResponseApplication";
-import { loadStatisticsFilters, loadSurveyResponseData } from "../util/surveyResponseValidator";
-import { parseId, sendError } from "../util/http-utils";
+import { loadGroupAnalyticsFilters, loadStatisticsFilters, loadSurveyResponseData } from "../util/surveyResponseValidator";
+import { applyPagination, parseId, parsePagination, sendError } from "../util/http-utils";
 
 export class SurveyResponseController {
   constructor(private readonly responseApp: SurveyResponseApplication) {}
@@ -41,7 +41,12 @@ export class SurveyResponseController {
         surveyResponseId: responseId,
       });
     } catch (error) {
-      if (error instanceof Error && error.message.includes("uq_survey_response_user")) {
+      const dbCode = (error as any)?.driverError?.code ?? (error as any)?.code;
+      const dbConstraint = (error as any)?.driverError?.constraint ?? "";
+      if (
+        (dbCode === "23505" && dbConstraint === "uq_survey_response_user") ||
+        (error instanceof Error && error.message.includes("uq_survey_response_user"))
+      ) {
         res.status(409).json({ error: "Ya respondiste esta encuesta." });
         return;
       }
@@ -60,8 +65,9 @@ export class SurveyResponseController {
         return;
       }
 
+      const pagination = parsePagination(req.query as Record<string, unknown>);
       const results = await this.responseApp.getResults(surveyId);
-      res.status(200).json(results);
+      res.status(200).json(applyPagination(results, pagination, res));
     } catch (error) {
       sendError(res, error);
     }
@@ -94,6 +100,16 @@ export class SurveyResponseController {
       }
 
       res.status(200).json(dashboard);
+    } catch (error) {
+      sendError(res, error);
+    }
+  };
+
+  getGroupAnalytics = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const filters = loadGroupAnalyticsFilters(req.query);
+      const report = await this.responseApp.getGroupAnalytics(filters);
+      res.status(200).json(report);
     } catch (error) {
       sendError(res, error);
     }

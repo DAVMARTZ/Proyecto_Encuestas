@@ -32,7 +32,15 @@ CREATE TABLE IF NOT EXISTS users (
     role_id INTEGER NOT NULL REFERENCES roles(role_id) ON UPDATE CASCADE ON DELETE RESTRICT,
     photo_data BYTEA,               -- Binario comprimido con gzip (varbinary en postgres)
     photo_mime_type VARCHAR(50),     -- Tipo MIME de la foto
-    CONSTRAINT chk_status_user CHECK (status_user IN (0, 1))
+    bio VARCHAR(300),                -- Descripción personal o perfil académico
+    career VARCHAR(120),             -- Carrera o programa académico
+    semester SMALLINT,               -- Semestre actual (1-12)
+    student_code VARCHAR(30),        -- Código estudiantil o carné
+    phone VARCHAR(20),               -- Teléfono o extensión de contacto
+    academic_group VARCHAR(60),      -- Grupo o cohorte académica (ej. G1, Grupo A)
+    classroom VARCHAR(60),           -- Salón o aula asignada (ej. Salón 302)
+    CONSTRAINT chk_status_user CHECK (status_user IN (0, 1)),
+    CONSTRAINT chk_semester_user CHECK (semester IS NULL OR (semester >= 1 AND semester <= 12))
 );
 
 -- 3. Tabla: surveys
@@ -113,9 +121,16 @@ CREATE INDEX IF NOT EXISTS idx_users_status_user ON users(status_user);
 CREATE INDEX IF NOT EXISTS idx_surveys_user_id ON surveys(user_id);
 CREATE INDEX IF NOT EXISTS idx_surveys_status ON surveys(status);
 CREATE INDEX IF NOT EXISTS idx_questions_survey_id ON questions(survey_id);
+CREATE INDEX IF NOT EXISTS idx_questions_survey_status ON questions(survey_id, status);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_survey_question_order ON questions(survey_id, display_order) WHERE status = 1;
 CREATE INDEX IF NOT EXISTS idx_response_options_question_id ON response_options(question_id);
 CREATE INDEX IF NOT EXISTS idx_survey_responses_survey_id ON survey_responses(survey_id);
+CREATE INDEX IF NOT EXISTS idx_survey_responses_user_id ON survey_responses(user_id);
+CREATE INDEX IF NOT EXISTS idx_survey_responses_submitted_at ON survey_responses(submitted_at);
+CREATE INDEX IF NOT EXISTS idx_survey_responses_survey_status ON survey_responses(survey_id, status);
 CREATE INDEX IF NOT EXISTS idx_response_details_survey_response_id ON response_details(survey_response_id);
+CREATE INDEX IF NOT EXISTS idx_response_details_question_id ON response_details(question_id);
+CREATE INDEX IF NOT EXISTS idx_response_details_option_id ON response_details(option_id);
 
 -- Cada usuario responde una sola vez cada encuesta (solo cuentan los envíos activos)
 CREATE UNIQUE INDEX IF NOT EXISTS uq_survey_response_user ON survey_responses(survey_id, user_id) WHERE status = 1;
@@ -134,7 +149,7 @@ SELECT setval('roles_role_id_seq', (SELECT MAX(role_id) FROM roles));
 -- IMPORTANTE: el administrador se enlaza con su cuenta de Firebase después de ejecutar este script:
 -- UPDATE users SET firebase_uid = 'UID_DE_LA_CUENTA_EN_FIREBASE' WHERE user_id = 1;
 INSERT INTO users (user_id, name, email, status_user, role_id) VALUES
-(1, 'Administrador del Sistema', 'admin@encuestas.com', 1, 1)
+(1, 'Administrador del Sistema', 'admin@uniempresarial.edu.co', 1, 1)
 ON CONFLICT DO NOTHING;
 
 -- Sincronizar secuencia de users

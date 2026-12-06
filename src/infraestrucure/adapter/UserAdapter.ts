@@ -5,7 +5,7 @@ import { ROLES } from "../../domain/Role";
 import { User as UserEntity } from "../entities/User";
 import { RoleEntity } from "../entities/RoleEntity";
 import { AppDataSource } from "../config/data-base";
-import { compressImage, decompressImage } from "../util/imageCompressor";
+import { compressImageAsync, decompressImageAsync } from "../util/imageCompressor";
 
 export class UserAdapter implements UserPort {
   private userRepository: Repository<UserEntity>;
@@ -16,12 +16,21 @@ export class UserAdapter implements UserPort {
     this.roleRepository = AppDataSource.getRepository(RoleEntity);
   }
 
-  private toDomain(user: UserEntity): UserDomain {
+  private async toDomain(user: UserEntity, includeAvatar: boolean = true): Promise<UserDomain> {
     return {
       id: user.userId,
       name: user.name,
       email: user.email,
-      avatarBase64: decompressImage(user.photoData, user.photoMimeType),
+      avatarBase64: includeAvatar
+        ? await decompressImageAsync(user.photoData, user.photoMimeType)
+        : undefined,
+      bio: user.bio ?? null,
+      career: user.career ?? null,
+      semester: user.semester ?? null,
+      studentCode: user.studentCode ?? null,
+      phone: user.phone ?? null,
+      academicGroup: user.academicGroup ?? null,
+      classroom: user.classroom ?? null,
       createdAt: user.createdAt,
       status: user.status,
       roleId: user.roleId,
@@ -34,9 +43,9 @@ export class UserAdapter implements UserPort {
     userEntity.email = user.email.toLowerCase().trim();
     userEntity.firebaseUid = user.firebaseUid;
 
-    // Foto de perfil del usuario: se comprime con gzip y se guarda como binario (bytea/varbinary)
+    // Foto de perfil del usuario: se valida magic bytes, se comprime con gzip async y se guarda como binario
     if (user.avatarBase64) {
-      const { compressedBuffer, mimeType } = compressImage(user.avatarBase64);
+      const { compressedBuffer, mimeType } = await compressImageAsync(user.avatarBase64);
       userEntity.photoData = compressedBuffer;
       userEntity.photoMimeType = mimeType;
     }
@@ -70,11 +79,18 @@ export class UserAdapter implements UserPort {
     if (!existingUser) return false;
 
     if (user.name !== undefined) existingUser.name = user.name;
+    if (user.bio !== undefined) existingUser.bio = user.bio ? user.bio : null;
+    if (user.career !== undefined) existingUser.career = user.career ? user.career : null;
+    if (user.semester !== undefined) existingUser.semester = user.semester ?? null;
+    if (user.studentCode !== undefined) existingUser.studentCode = user.studentCode ? user.studentCode : null;
+    if (user.phone !== undefined) existingUser.phone = user.phone ? user.phone : null;
+    if (user.academicGroup !== undefined) existingUser.academicGroup = user.academicGroup ? user.academicGroup : null;
+    if (user.classroom !== undefined) existingUser.classroom = user.classroom ? user.classroom : null;
     
-    // Actualizar foto de perfil comprimida
+    // Actualizar foto de perfil comprimida de forma asíncrona
     if (user.avatarBase64 !== undefined) {
       if (user.avatarBase64) {
-        const { compressedBuffer, mimeType } = compressImage(user.avatarBase64);
+        const { compressedBuffer, mimeType } = await compressImageAsync(user.avatarBase64);
         existingUser.photoData = compressedBuffer;
         existingUser.photoMimeType = mimeType;
       } else {
@@ -123,14 +139,14 @@ export class UserAdapter implements UserPort {
     const user = await this.userRepository.findOne({
       where: { userId: id },
     });
-    return user ? this.toDomain(user) : null;
+    return user ? await this.toDomain(user, true) : null;
   }
 
   async getUserByEmail(email: string): Promise<UserDomain | null> {
     const user = await this.userRepository.findOne({
       where: { email: email.toLowerCase().trim() },
     });
-    return user ? this.toDomain(user) : null;
+    return user ? await this.toDomain(user, true) : null;
   }
 
   /**
@@ -146,20 +162,52 @@ export class UserAdapter implements UserPort {
 
   async getAllUsers(includeInactive: boolean = false): Promise<UserDomain[]> {
     const whereClause = includeInactive ? {} : { status: 1 };
+    // Excluir photoData en listados masivos para evitar descompresiones y payloads de decenas de MB
     const users = await this.userRepository.find({
       where: whereClause,
-      order: { userId: 'ASC' }
+      select: {
+        userId: true,
+        name: true,
+        email: true,
+        bio: true,
+        career: true,
+        semester: true,
+        studentCode: true,
+        phone: true,
+        academicGroup: true,
+        classroom: true,
+        createdAt: true,
+        status: true,
+        roleId: true,
+      },
+      order: { userId: 'ASC' },
     });
-    return users.map((u) => this.toDomain(u));
+    return Promise.all(users.map((u) => this.toDomain(u, false)));
   }
 
   async getActiveStudents(): Promise<StudentSummary[]> {
     const students = await this.userRepository.find({
       where: { roleId: ROLES.STUDENT, status: 1 },
-      select: { userId: true, name: true, email: true },
+      select: {
+        userId: true,
+        name: true,
+        email: true,
+        career: true,
+        semester: true,
+        academicGroup: true,
+        classroom: true,
+      },
       order: { name: 'ASC', userId: 'ASC' },
     });
 
-    return students.map(({ userId, name, email }) => ({ id: userId, name, email }));
+    return students.map(({ userId, name, email, career, semester, academicGroup, classroom }) => ({
+      id: userId,
+      name,
+      email,
+      career: career ?? null,
+      semester: semester ?? null,
+      academicGroup: academicGroup ?? null,
+      classroom: classroom ?? null,
+    }));
   }
 }

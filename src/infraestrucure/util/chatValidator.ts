@@ -89,5 +89,17 @@ export function loadSummaryData(data: unknown): SummaryRequest {
   if (error) {
     throw new Error(validationMessage(error));
   }
-  return value as SummaryRequest;
+
+  const parsed = value as SummaryRequest;
+  const fromMs = new Date(`${parsed.from}T00:00:00.000Z`).getTime();
+  const toMs = new Date(`${parsed.to ?? parsed.from}T00:00:00.000Z`).getTime();
+  const dayCount = Math.floor((toMs - fromMs) / (24 * 60 * 60 * 1000)) + 1;
+  if (dayCount < 1) {
+    throw new Error("La fecha final no puede ser anterior a la fecha inicial.");
+  }
+  if (dayCount > 31) {
+    throw new Error("El período del resumen no puede superar 31 días.");
+  }
+
+  return parsed;
 }

@@ -30,6 +30,27 @@ export class User {
     @Column({ name: 'photo_mime_type', type: 'varchar', length: 50, nullable: true })
     photoMimeType?: string;
 
+    @Column({ name: 'bio', type: 'varchar', length: 300, nullable: true })
+    bio?: string | null;
+
+    @Column({ name: 'career', type: 'varchar', length: 120, nullable: true })
+    career?: string | null;
+
+    @Column({ name: 'semester', type: 'smallint', nullable: true })
+    semester?: number | null;
+
+    @Column({ name: 'student_code', type: 'varchar', length: 30, nullable: true })
+    studentCode?: string | null;
+
+    @Column({ name: 'phone', type: 'varchar', length: 20, nullable: true })
+    phone?: string | null;
+
+    @Column({ name: 'academic_group', type: 'varchar', length: 60, nullable: true })
+    academicGroup?: string | null;
+
+    @Column({ name: 'classroom', type: 'varchar', length: 60, nullable: true })
+    classroom?: string | null;
+
     @ManyToOne(() => RoleEntity, (role: RoleEntity) => role.users)
     @JoinColumn({ name: 'role_id' })
     role!: RoleEntity;

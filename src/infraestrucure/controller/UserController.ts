@@ -4,7 +4,7 @@ import { loadEmail } from "../util/email-validation";
 import { UserApplication } from "../../application/UserApplication";
 import { User } from "../../domain/User";
 import { isAdmin } from "../web/roleMiddleware";
-import { parseId, sendError } from "../util/http-utils";
+import { applyPagination, parseId, parsePagination, sendError } from "../util/http-utils";
 
 export class UserController {
     private app: UserApplication;
@@ -94,9 +94,10 @@ export class UserController {
     getAllUsers = async (req: Request, res: Response): Promise<Response> => {
         try {
             const includeInactive = req.query.includeInactive === 'true';
+            const pagination = parsePagination(req.query as Record<string, unknown>);
             const users = await this.app.getAllUsers(includeInactive);
 
-            return res.status(200).json(users);
+            return res.status(200).json(applyPagination(users, pagination, res));
         } catch (error) {
             return sendError(res, error);
         }

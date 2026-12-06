@@ -15,6 +15,57 @@ export function parseId(value: string): number | null {
   return Number(value);
 }
 
+export type PaginationParams = {
+  page: number;
+  limit: number;
+  offset: number;
+};
+
+/**
+ * Parsea parámetros opcionales de paginación (?page=1&limit=25).
+ * Si no se envían, devuelve null para mantener compatibilidad con listados completos.
+ */
+export function parsePagination(query: Record<string, unknown>): PaginationParams | null {
+  const hasPage = query.page !== undefined && query.page !== "";
+  const hasLimit = query.limit !== undefined && query.limit !== "";
+  if (!hasPage && !hasLimit) {
+    return null;
+  }
+
+  const rawPage = hasPage ? String(query.page) : "1";
+  const rawLimit = hasLimit ? String(query.limit) : "50";
+  const page = parseId(rawPage);
+  const limit = parseId(rawLimit);
+
+  if (page === null || limit === null || limit > 200) {
+    throw new Error("Los parámetros de paginación (page >= 1, limit entre 1 y 200) no son válidos.");
+  }
+
+  return {
+    page,
+    limit,
+    offset: (page - 1) * limit,
+  };
+}
+
+/**
+ * Aplica paginación opcional y expone metadatos en cabeceras estándar (X-Total-Count, X-Page, X-Limit).
+ */
+export function applyPagination<T>(
+  items: T[],
+  pagination: PaginationParams | null,
+  res: Response
+): T[] {
+  res.setHeader("X-Total-Count", String(items.length));
+  if (!pagination) {
+    return items;
+  }
+  res.setHeader("X-Page", String(pagination.page));
+  res.setHeader("X-Limit", String(pagination.limit));
+  res.setHeader("Access-Control-Expose-Headers", "X-Total-Count, X-Page, X-Limit");
+  return items.slice(pagination.offset, pagination.offset + pagination.limit);
+}
+
 /**
  * Responde cualquier error en el formato único de la API: { error: "mensaje" }
  */

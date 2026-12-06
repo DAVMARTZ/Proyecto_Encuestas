@@ -1,0 +1,198 @@
+name: CI/CD Backend — Seguridad, Pruebas y Docker Hub
+
+on:
+  push:
+    branches:
+      - main
+      - integracion-y-dockerizacion
+      - develop
+    tags:
+      - 'v*.*.*'
+  pull_request:
+    branches:
+      - main
+      - integracion-y-dockerizacion
+      - develop
+  workflow_dispatch:
+    inputs:
+      publish_docker:
+        description: 'Publicar imagen en Docker Hub (requiere secretos DOCKERHUB_*)'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # =========================================================================
+  # JOB 1: GUARDIÁN DE .ENV Y SECRETOS
+  # =========================================================================
+  env-and-secrets-guard:
+    name: 1. Validar .env y ausencia de secretos
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Bloquear archivos .env o llaves privadas rastreadas en Git
+        run: |
+          FORBIDDEN=$(git ls-files | grep -E '(^|/)\.env($|\.(local|development|production|staging|test)$)|deploy\.env$|\.pem$|\.key$|firebase-adminsdk.*\.json$|serviceAccount.*\.json$' || true)
+          if [ -n "$FORBIDDEN" ]; then
+            echo "::error::Se detectaron archivos sensibles rastreados en Git:"
+            echo "$FORBIDDEN"
+            exit 1
+          fi
+          echo "OK: Ningún archivo .env ni llave privada está rastreado."
+
+      - name: Validar plantilla .env.example (variables requeridas y secretos vacíos)
+        run: |
+          node -e '
+            const fs = require("fs");
+            const content = fs.readFileSync(".env.example", "utf8");
+            const requiredKeys = [
+              "PORT", "DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD", "DB_NAME",
+              "FIREBASE_PROJECT_ID", "ALLOWED_EMAIL_DOMAIN", "FRONTEND_URL",
+              "RATE_LIMIT_MAX", "TRUST_PROXY", "FIREBASE_CHECK_REVOKED", "LLM_API_KEY"
+            ];
+            const mustBeEmpty = ["DB_PASSWORD", "LLM_API_KEY"];
+            const map = new Map();
+            for (const raw of content.split(/\r?\n/)) {
+              const line = raw.trim();
+              if (!line || line.startsWith("#")) continue;
+              const idx = line.indexOf("=");
+              if (idx > 0) map.set(line.slice(0, idx).trim(), line.slice(idx + 1).trim());
+            }
+            const missing = requiredKeys.filter((k) => !map.has(k));
+            if (missing.length) {
+              console.error("Faltan variables en .env.example:", missing.join(", "));
+              process.exit(1);
+            }
+            const leaked = mustBeEmpty.filter((k) => (map.get(k) || "").length > 0);
+            if (leaked.length) {
+              console.error("Estas variables secretas deben estar vacías en .env.example:", leaked.join(", "));
+              process.exit(1);
+            }
+            console.log("OK: .env.example documenta todas las variables requeridas sin secretos.");
+          '
+
+      - name: Escanear código fuente en busca de tokens o claves expuestas
+        run: |
+          LEAKS=$(git grep -n -I -E '(AIza[0-9A-Za-z_-]{35}|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----|ghp_[0-9A-Za-z]{36}|github_pat_[0-9A-Za-z_]{20,}|sk-[0-9A-Za-z]{20,}|xox[baprs]-[0-9A-Za-z-]{10,})' -- . ':!package-lock.json' ':!.github/workflows/ci-docker.yml' || true)
+          if [ -n "$LEAKS" ]; then
+            echo "::error::Posibles credenciales expuestas en el repositorio:"
+            echo "$LEAKS"
+            exit 1
+          fi
+          echo "OK: 0 secretos detectados en archivos rastreados."
+
+  # =========================================================================
+  # JOB 2: COMPILACIÓN, AUDITORÍA SCA Y PRUEBAS UNITARIAS
+  # =========================================================================
+  build-and-test:
+    name: 2. Compilar, auditar y ejecutar pruebas
+    needs: env-and-secrets-guard
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Auditoría de vulnerabilidades en dependencias de producción
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Compilar TypeScript
+        run: npm run build
+
+      - name: Ejecutar suite completa de pruebas unitarias y seguridad
+        env:
+          PORT: 3000
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_USER: ${{ vars.DB_USER || 'postgres' }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD || 'ci_test_only' }}
+          DB_NAME: ${{ vars.DB_NAME || 'proyecto_encuestas' }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID || 'ci-test-project' }}
+          FIREBASE_CHECK_REVOKED: 'false'
+          TRUST_PROXY: '1'
+          ALLOWED_EMAIL_DOMAIN: ${{ vars.ALLOWED_EMAIL_DOMAIN || 'uniempresarial.edu.co' }}
+          FRONTEND_URL: ${{ vars.FRONTEND_URL || 'http://localhost:8083' }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+        run: node --import tsx --test pruebas/*.test.ts
+
+  # =========================================================================
+  # JOB 3: CD — DOCKER BUILD Y PUBLICACIÓN EN DOCKER HUB POR RAMA / TAG
+  # =========================================================================
+  docker-cd:
+    name: 3. Docker Build & Push a Docker Hub
+    needs: build-and-test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Evaluar escenario de publicación (PR vs Rama vs Tag)
+        id: cd_gate
+        env:
+          DH_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          DH_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          MANUAL_PUSH: ${{ inputs.publish_docker || 'false' }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            echo "should_push=false" >> "$GITHUB_OUTPUT"
+            echo "Escenario PR: solo validación de imagen Docker (sin push)."
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$MANUAL_PUSH" != "true" ]; then
+            echo "should_push=false" >> "$GITHUB_OUTPUT"
+            echo "Escenario manual sin publicación: solo validación de imagen Docker."
+          elif [ -n "$DH_USER" ] && [ -n "$DH_TOKEN" ]; then
+            echo "should_push=true" >> "$GITHUB_OUTPUT"
+            echo "Escenario CD activo: se publicará la imagen en Docker Hub."
+          else
+            echo "should_push=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Agrega DOCKERHUB_USERNAME y DOCKERHUB_TOKEN en Settings > Secrets and variables > Actions para activar el push automático a Docker Hub."
+          fi
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Iniciar sesión en Docker Hub (Pre-Flight Auth)
+        if: steps.cd_gate.outputs.should_push == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Generar etiquetas por rama y versión semántica
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ secrets.DOCKERHUB_USERNAME || 'local' }}/${{ vars.DOCKERHUB_IMAGE_NAME || 'encuestas-ue-backend' }}
+          tags: |
+            type=ref,event=branch
+            type=sha,prefix=sha-
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Construir y publicar imagen Docker (Backend)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ steps.cd_gate.outputs.should_push == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

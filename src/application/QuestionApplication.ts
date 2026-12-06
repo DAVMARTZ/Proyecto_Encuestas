@@ -48,6 +48,10 @@ export class QuestionApplication {
       );
     }
 
+    if (data.questionType === "Abierta" && data.options && data.options.length > 0) {
+      throw new Error("Las preguntas abiertas no admiten opciones de respuesta.");
+    }
+
     await this.ensureSurveyIsDraft(Number(data.surveyId));
 
     // Si no se indica orden, la pregunta queda de última
@@ -99,7 +103,7 @@ export class QuestionApplication {
     }
     await this.ensureSurveyIsDraft(existing.surveyId);
 
-    if (data.questionType &&!VALID_QUESTION_TYPES.includes(data.questionType as QuestionType)) {
+    if (data.questionType && !VALID_QUESTION_TYPES.includes(data.questionType as QuestionType)) {
       throw new Error(
         `Tipo de pregunta inválido. Tipos permitidos: ${VALID_QUESTION_TYPES.join(", ")}`
       );

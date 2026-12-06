@@ -21,7 +21,7 @@ export class ResponseOptionApplication {
   /**
    * Las opciones solo se pueden cambiar mientras la encuesta está en borrador.
    */
-  private async ensureSurveyIsDraft(questionId: number): Promise<void> {
+  private async ensureSurveyIsDraft(questionId: number): Promise<{ questionType: string }> {
     const question = await this.questionPort.getQuestionById(questionId);
     if (!question) {
       throw new Error("Pregunta no encontrada");
@@ -31,6 +31,8 @@ export class ResponseOptionApplication {
     if (!survey || Number(survey.status) !== SURVEY_STATUS.DRAFT) {
       throw new Error("Solo se pueden modificar las opciones de encuestas en borrador.");
     }
+
+    return { questionType: question.questionType };
   }
 
   /**
@@ -46,7 +48,10 @@ export class ResponseOptionApplication {
     }
 
     const questionId = Number(data.questionId);
-    await this.ensureSurveyIsDraft(questionId);
+    const { questionType } = await this.ensureSurveyIsDraft(questionId);
+    if (questionType === "Abierta") {
+      throw new Error("Las preguntas abiertas no admiten opciones de respuesta.");
+    }
 
     // Si no se indica orden, la opción queda de última
     const existing = await this.port.getOptionsByQuestion(questionId, true);
@@ -55,6 +60,17 @@ export class ResponseOptionApplication {
 
     if (existing.some((opt) => opt.displayOrder === displayOrder)) {
       throw new Error("Ya existe una opción con ese orden en la pregunta");
+    }
+
+    const normalizedText = data.optionText.trim().replace(/\s+/g, " ").toLowerCase();
+    if (
+      existing.some(
+        (opt) =>
+          Number(opt.status) === 1 &&
+          opt.optionText.trim().replace(/\s+/g, " ").toLowerCase() === normalizedText
+      )
+    ) {
+      throw new Error("Ya existe una opción con ese mismo texto en la pregunta");
     }
 
     const optionToSave: ResponseOption = {
@@ -101,10 +117,26 @@ export class ResponseOptionApplication {
     }
     await this.ensureSurveyIsDraft(existing.questionId);
 
-    if (data.displayOrder !== undefined) {
+    if (data.displayOrder !== undefined || data.optionText !== undefined) {
       const siblings = await this.port.getOptionsByQuestion(existing.questionId, true);
-      if (siblings.some((opt) => opt.optionId !== id && opt.displayOrder === Number(data.displayOrder))) {
+      if (
+        data.displayOrder !== undefined &&
+        siblings.some((opt) => opt.optionId !== id && opt.displayOrder === Number(data.displayOrder))
+      ) {
         throw new Error("Ya existe una opción con ese orden en la pregunta");
+      }
+      if (data.optionText !== undefined) {
+        const normalizedText = data.optionText.trim().replace(/\s+/g, " ").toLowerCase();
+        if (
+          siblings.some(
+            (opt) =>
+              opt.optionId !== id &&
+              Number(opt.status) === 1 &&
+              opt.optionText.trim().replace(/\s+/g, " ").toLowerCase() === normalizedText
+          )
+        ) {
+          throw new Error("Ya existe una opción con ese mismo texto en la pregunta");
+        }
       }
     }
 

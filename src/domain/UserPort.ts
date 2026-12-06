@@ -4,6 +4,10 @@ export interface StudentSummary {
     id: number;
     name: string;
     email: string;
+    career?: string | null;
+    semester?: number | null;
+    academicGroup?: string | null;
+    classroom?: string | null;
 }
 
 export interface UserPort {
