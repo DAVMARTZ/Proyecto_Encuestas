@@ -1,0 +1,67 @@
+# =============================================================================
+# DOCKER COMPOSE LOCAL — BACKEND + POSTGRESQL 16 (ENCUESTAS UE)
+# Uso rápido para cualquier integrante del equipo:
+#   1. Copia .env.example a .env y completa DB_PASSWORD y FIREBASE_PROJECT_ID
+#   2. docker compose up -d --build
+#   3. Verifica en http://localhost:3000/api/health
+# =============================================================================
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: encuestas_db_local
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en tu archivo .env}
+      POSTGRES_DB: ${DB_NAME:-proyecto_encuestas}
+      TZ: America/Bogota
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      - encuestas_pgdata_local:/var/lib/postgresql/data
+      - ./init_database.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-proyecto_encuestas}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - encuestas_net
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: encuestas_backend_local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 5432
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      FIREBASE_CHECK_REVOKED: ${FIREBASE_CHECK_REVOKED:-false}
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - encuestas_net
+
+volumes:
+  encuestas_pgdata_local:
+
+networks:
+  encuestas_net:
+    driver: bridge
