@@ -1,582 +1,246 @@
-# 📋 Backend Encuestas
+# 📋 Backend Encuestas (`Proyecto_Encuestas`)
 
-Backend REST API construido con **Node.js + TypeScript + Express + PostgreSQL**, siguiendo los principios de la **Arquitectura Hexagonal (Ports & Adapters)**.
+Backend REST API construido con **Node.js + TypeScript + Express + TypeORM + PostgreSQL + Firebase Authentication**, siguiendo los principios de **Arquitectura Hexagonal (Ports & Adapters)** y **SOLID**.
+
+> [!TIP]
+> Si buscas la guía técnica detallada de arquitectura, diagrama ER, contratos de dominio y flujos internos, consulta [`DEV3.MD`](DEV3.MD).  
+> Si buscas probar la API en Postman paso a paso con ejemplos actualizados, consulta [`POSTMAN_GUIA_PRUEBAS.md`](POSTMAN_GUIA_PRUEBAS.md).
 
 ---
 
 ## 🧠 ¿Qué es la Arquitectura Hexagonal?
 
-La Arquitectura Hexagonal (también llamada **Ports & Adapters**) fue propuesta por Alistair Cockburn. Su objetivo principal es **aislar el núcleo de negocio (dominio)** de cualquier detalle externo como bases de datos, frameworks HTTP, o librerías de terceros.
+La Arquitectura Hexagonal (**Ports & Adapters**) aísla el núcleo de negocio (**dominio**) de detalles externos como Express, TypeORM, PostgreSQL o Firebase.
 
-La idea es simple:
+> **El dominio no sabe que existe Express, ni PostgreSQL, ni TypeORM, ni Firebase. Solo conoce sus propias reglas y contratos.**
 
-> **El dominio no sabe que existe Express, ni PostgreSQL, ni TypeORM. Solo conoce sus propias reglas.**
-
-Esto se logra a través de:
-
-- **Puertos (Ports)**: Interfaces que definen *cómo* se comunica el dominio con el exterior.
-- **Adaptadores (Adapters)**: Implementaciones concretas de esos puertos (la BD real, el controlador HTTP, etc.).
-
-```
-┌─────────────────────────────────────────────────────────┐
-│                     INFRAESTRUCTURA                     │
-│  ┌──────────┐   ┌───────────────────────────────────┐  │
-│  │  HTTP    │   │          ADAPTADORES               │  │
-│  │ Express  │──▶│  Controller ──▶ Application        │  │
-│  │ Routes   │   │                    │               │  │
-│  └──────────┘   │              ┌─────▼──────┐        │  │
-│                 │              │   DOMINIO  │        │  │
-│                 │              │  (Puerto)  │        │  │
-│                 │              └─────┬──────┘        │  │
-│                 │                    │               │  │
-│                 │          UserAdapter (TypeORM)      │  │
-│                 └──────────────────┬───────────────-─┘  │
-│                                    ▼                    │
-│                              PostgreSQL DB              │
-└─────────────────────────────────────────────────────────┘
+```text
+┌──────────────────────────────────────────────────────────────────────┐
+│                           INFRAESTRUCTURA                            │
+│  ┌───────────────┐   ┌────────────────────────────────────────────┐  │
+│  │ HTTP / Express│   │                 ADAPTADORES                │  │
+│  │ Middlewares:  │──▶│  Controller ──▶ Application (Casos de uso) │  │
+│  │ Security,     │   │                     │                      │  │
+│  │ Firebase Auth,│   │               ┌─────▼──────┐               │  │
+│  │ Role, Joi     │   │               │  DOMINIO   │               │  │
+│  └───────────────┘   │               │  (Puertos) │               │  │
+│                      │               └─────┬──────┘               │  │
+│                      │                     │                      │  │
+│                      │           *Adapter (TypeORM)               │  │
+│                      └─────────────────────┼──────────────────────┘  │
+│                                            ▼                         │
+│                                      PostgreSQL DB                   │
+└──────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 🗂️ Estructura del Proyecto
+## 🗂️ Estructura Actual del Proyecto
 
-```
-Backend_Encuestas/
+```text
+Proyecto_Encuestas/
 ├── src/
-│   ├── index.ts                        ← Punto de entrada de la app
-│   ├── domain/                         ← 🔴 Núcleo del negocio (sin dependencias externas)
-│   │   ├── User.ts                     ← Interface/modelo puro del dominio
-│   │   └── UserPort.ts                 ← Puerto (contrato de comunicación)
-│   ├── application/                    ← 🟡 Casos de uso y lógica de negocio
-│   │   └── UserApplication.ts          ← Orquesta operaciones usando el puerto
-│   └── infraestrucure/                 ← 🟢 Todo lo externo (Express, DB, etc.)
-│       ├── adapter/
-│       │   └── UserAdapter.ts          ← Implementa UserPort usando TypeORM
-│       ├── bootstrap/
-│       │   └── server.bootstrap.ts     ← Inicialización del servidor HTTP
+│   ├── index.ts                              ← Conecta PostgreSQL y arranca Express
+│   ├── domain/                               ← 🔴 Núcleo puro (modelos y puertos)
+│   │   ├── Role.ts / RolePort.ts
+│   │   ├── User.ts / UserPort.ts
+│   │   ├── Survey.ts / SurveyPort.ts
+│   │   ├── Question.ts / QuestionPort.ts
+│   │   ├── ResponseOption.ts / ResponseOptionPort.ts
+│   │   └── SurveyResponse.ts / SurveyResponsePort.ts
+│   ├── application/                          ← 🟡 Casos de uso y reglas de negocio
+│   │   ├── RoleApplication.ts
+│   │   ├── UserApplication.ts
+│   │   ├── SurveyApplication.ts
+│   │   ├── QuestionApplication.ts
+│   │   ├── ResponseOptionApplication.ts
+│   │   └── SurveyResponseApplication.ts
+│   └── infraestrucure/                       ← 🟢 Express, TypeORM, Firebase y validaciones
+│       ├── adapter/                          ← Implementan los puertos con TypeORM
+│       ├── bootstrap/server.bootstrap.ts     ← Inicialización del servidor HTTP
 │       ├── config/
-│       │   ├── data-base.ts            ← Configuración de TypeORM + PostgreSQL
-│       │   └── environment-vars.ts     ← Carga y valida variables de entorno (Joi)
-│       ├── controller/
-│       │   └── UserController.ts       ← Maneja peticiones HTTP (req/res)
-│       ├── entities/
-│       │   └── User.ts                 ← Entidad TypeORM (mapeo a tabla en BD)
-│       ├── routes/
-│       │   └── UserRoutes.ts           ← Define rutas Express + inyecta dependencias
-│       ├── util/
-│       │   ├── user_validation.ts      ← Validación de body al crear usuario (Joi)
-│       │   ├── user-update-validation.ts ← Validación parcial al actualizar
-│       │   └── email-validation.ts     ← Validación del email en params
+│       │   ├── data-base.ts                  ← DataSource TypeORM (synchronize: false)
+│       │   ├── environment-vars.ts           ← Validación de variables de entorno (Joi)
+│       │   └── firebase.ts                   ← Inicialización de firebase-admin
+│       ├── controller/                       ← Controladores HTTP (req/res)
+│       ├── entities/                         ← Entidades TypeORM mapeadas a PostgreSQL
+│       ├── routes/                           ← Enrutadores Express y wiring de capas
+│       ├── util/                             ← Validadores Joi, http-utils.ts, imageCompressor.ts
 │       └── web/
-│           └── app.ts                  ← Clase App: middlewares + rutas de Express
-├── .env                                ← Variables de entorno (NO subir a Git)
-├── .env.example                        ← Plantilla de variables de entorno (SÍ subir)
-├── .gitignore
-├── nodemon.json                        ← Config de nodemon para desarrollo
-├── package.json
-├── tsconfig.json
-└── README.MD
-```
-
----
-
-## 📁 Descripción Detallada de Cada Carpeta
-
-### 🔴 `src/domain/` — El Núcleo (No toca nada externo)
-
-Es la capa más interna. **No importa Express, TypeORM, ni ninguna librería.** Solo define las reglas y contratos del negocio.
-
-| Archivo         | Qué hace                                                                                                                                         | Qué debe ir aquí                                             |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `User.ts`     | Define la interface`User` con los campos del modelo de negocio (`id`, `name`, `email`, `password`, `status`)                          | Interfaces y tipos puros del dominio. Sin decoradores, sin ORM |
-| `UserPort.ts` | Define el**Puerto** `UserPort`: una interface con los métodos que la app necesita (`createUser`, `updateUser`, `deleteUser`, etc.) | Solo interfaces/contratos. Nunca implementaciones              |
-
-> ⚠️ **Regla de oro**: Nada en `domain/` debe importar algo de `infraestrucure/` o `application/`. El dominio es completamente independiente.
-
----
-
-### 🟡 `src/application/` — Casos de Uso
-
-Contiene la **lógica de negocio orquestada**. Sabe qué operaciones existen, en qué orden ejecutarlas y qué validaciones aplicar. Se comunica con el dominio a través del **puerto**.
-
-| Archivo                | Qué hace                                                                                                                                                                                       | Qué debe ir aquí                                                                        |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `UserApplication.ts` | Clase que recibe un`UserPort` por constructor (inyección de dependencias) y ejecuta los casos de uso: validar email duplicado antes de crear, verificar existencia antes de actualizar, etc. | Clases de casos de uso. Lógica de negocio como validaciones de reglas, flujos multi-paso |
-
-> **Ejemplo real en el proyecto**: Antes de crear un usuario, `UserApplication` llama a `getUserByEmail` para verificar que el email no esté registrado. Esta es una **regla de negocio**, no una validación de formato HTTP.
-
----
-
-### 🟢 `src/infraestrucure/` — Todo lo Externo
-
-Es la capa más externa. Aquí vive todo lo que depende de tecnologías concretas. Se puede reemplazar sin tocar el dominio ni la aplicación.
-
-#### 📁 `adapter/`
-
-| Archivo            | Qué hace                                                                                                                                                                               | Qué debe ir aquí                                                                                |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `UserAdapter.ts` | **Implementa** la interface `UserPort` usando TypeORM. Convierte entre la entidad ORM (`UserEntity`) y el modelo de dominio (`User`). Es el puente entre la BD y el dominio | Clases que implementan los puertos del dominio. Un adapter por fuente de datos o servicio externo |
-
-> El adapter tiene dos métodos privados clave: `toDomain()` (convierte entidad ORM → dominio) y `toEntity()` (convierte dominio → entidad ORM). Esto garantiza que el dominio nunca vea columnas de base de datos como `id_user` o `email_user`.
-
-#### 📁 `bootstrap/`
-
-| Archivo                 | Qué hace                                                                                                    | Qué debe ir aquí                                                         |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| `server.bootstrap.ts` | Clase`ServerBootstrap` que recibe la app de Express e inicializa el servidor HTTP en el puerto configurado | Lógica de arranque de servicios (HTTP server, conexiones iniciales, etc.) |
-
-#### 📁 `config/`
-
-| Archivo                 | Qué hace                                                                                                                                          | Qué debe ir aquí                                                                         |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `data-base.ts`        | Crea el`DataSource` de TypeORM con la configuración de PostgreSQL y exporta la función `connectDB()`                                         | Configuración de conexiones: ORM, cache, message brokers, etc.                            |
-| `environment-vars.ts` | Usa**Joi** para validar que todas las variables de entorno requeridas existan al iniciar la app. Si falta alguna, lanza error inmediatamente | Validación y tipado fuerte de variables de entorno. Evita errores en tiempo de ejecución |
-
-#### 📁 `controller/`
-
-| Archivo               | Qué hace                                                                                                                | Qué debe ir aquí                                                                               |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `UserController.ts` | Recibe`Request` y `Response` de Express. Llama a `UserApplication`, maneja errores HTTP y devuelve respuestas JSON | Solo lógica de transporte HTTP: parsear parámetros, manejar status codes, formatear respuestas |
-
-> El controller **no contiene lógica de negocio**. Si hay un error de email duplicado, lo lanza `UserApplication`; el controller solo lo captura y lo convierte en un `HTTP 500` o `400`.
-
-#### 📁 `entities/`
-
-| Archivo     | Qué hace                                                                                                                                                                                                                             | Qué debe ir aquí                                                    |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `User.ts` | Clase decorada con`@Entity`, `@Column`, `@PrimaryGeneratedColumn` de TypeORM. Mapea directamente a la tabla `users` en PostgreSQL con columnas `id_user`, `name_user`, `email_user`, `password_user`, `status_user` | Entidades ORM con decoradores. Una entidad por tabla de base de datos |
-
-> Esta entidad es **diferente** del `User` del dominio. Usa nombres de columna de BD (`name_user`) mientras que el dominio usa nombres limpios (`name`). El `UserAdapter` hace la traducción.
-
-#### 📁 `routes/`
-
-| Archivo           | Qué hace                                                                                                                                                                                      | Qué debe ir aquí                                                                                      |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `UserRoutes.ts` | Define las rutas Express (`POST /users`, `GET /users`, etc.) y hace la **inyección de dependencias manual**: instancia `UserAdapter` → `UserApplication` → `UserController` | Definición de rutas + composición (wiring) de capas. Es el único lugar donde se ensamblan las piezas |
-
-> Este es el punto de composición: `new UserAdapter()` → `new UserApplication(adapter)` → `new UserController(app)`. Así se conectan las capas sin acoplarse entre ellas.
-
-#### 📁 `util/`
-
-| Archivo                       | Qué hace                                                                      | Qué debe ir aquí                                               |
-| ----------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
-| `user_validation.ts`        | Valida y parsea el body de la petición para crear usuario usando**Joi** | Validaciones de entrada HTTP (formato, campos requeridos, tipos) |
-| `user-update-validation.ts` | Valida el body de actualización parcial (`Partial<User>`)                   | Validaciones para operaciones parciales                          |
-| `email-validation.ts`       | Valida que el email en los params de la URL tenga formato correcto             | Validaciones de parámetros de ruta o query                      |
-
-#### 📁 `web/`
-
-| Archivo    | Qué hace                                                                                                                  | Qué debe ir aquí                                                            |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `app.ts` | Clase`App` que instancia Express, registra middlewares (`express.json()`) y conecta las rutas bajo el prefijo `/api` | Configuración central de Express: middlewares globales, prefijos, CORS, etc. |
-
----
-
-## 🔄 Flujo de una Petición HTTP
-
-```
-Cliente HTTP (Postman / Frontend)
-        │
-        │  POST /api/users  { name, email, password, status }
-        ▼
-┌─────────────────┐
-│  UserRoutes.ts  │  ← Define la ruta, hace wiring de dependencias
-└────────┬────────┘
-         │
-         ▼
-┌──────────────────────┐
-│  UserController.ts   │  ← Valida body con Joi (loadUserData), maneja req/res
-└──────────┬───────────┘
-           │  llama a this.app.createUser(user)
-           ▼
-┌──────────────────────────┐
-│  UserApplication.ts      │  ← Aplica reglas: ¿el email ya existe?
-└──────────┬───────────────┘
-           │  llama a this.port.createUser(user)
-           ▼                   (UserPort - contrato)
-┌──────────────────────────┐
-│  UserAdapter.ts          │  ← Implementa el puerto con TypeORM
-└──────────┬───────────────┘
-           │  userRepository.save(entity)
-           ▼
-┌──────────────────────────┐
-│      PostgreSQL           │  ← Base de datos real
-└──────────────────────────┘
+│           ├── app.ts                        ← Express App + CORS + límite 5 MB + error handlers
+│           ├── authMiddleware.ts             ← Verifica token de Firebase y usuario activo
+│           ├── roleMiddleware.ts             ← Control de acceso RBAC (ADMIN / propio usuario)
+│           └── securityMiddleware.ts         ← Cabeceras de seguridad, rate limit, filtro null bytes
+├── pruebas/
+│   └── seguridad.js                          ← Suite automatizada de pruebas de seguridad HTTP
+├── init_database.sql                         ← Esquema completo de PostgreSQL (idempotente)
+├── ajuste_base_existente.sql                 ← Migración para bases creadas con versión previa
+├── ajuste_firebase.sql                       ← Agrega firebase_uid y ajusta password_hash
+├── Proyecto_Encuestas.postman_collection.json← Colección oficial de Postman
+├── POSTMAN_GUIA_PRUEBAS.md                   ← Guía con ejemplos actualizados para Postman
+├── DEV3.MD                                   ← Manual técnico integral del sistema
+├── CAMBIOS.md                                ← Historial detallado de decisiones y cambios
+├── SEGURIDAD.md                              ← Informe y controles de seguridad
+├── .env.example                              ← Plantilla de variables de entorno
+└── package.json
 ```
 
 ---
 
 ## ⚙️ Requisitos Previos
 
-Antes de correr el proyecto, necesitas tener instalado:
-
-| Herramienta          | Versión recomendada        | Descarga                            |
-| -------------------- | --------------------------- | ----------------------------------- |
-| **Node.js**    | v20 LTS o superior          | https://nodejs.org                  |
-| **npm**        | Incluido con Node.js        | —                                  |
-| **PostgreSQL** | v14 o superior              | https://www.postgresql.org/download |
-| **Git**        | Cualquier versión reciente | https://git-scm.com                 |
+| Herramienta | Versión recomendada | Enlace |
+| :--- | :--- | :--- |
+| **Node.js** | v20 LTS o superior | https://nodejs.org |
+| **npm** | Incluido con Node.js | — |
+| **PostgreSQL** | v14 o superior | https://www.postgresql.org/download |
+| **Firebase Project** | Proyecto activo en Firebase Auth | https://console.firebase.google.com |
 
 ---
 
 ## 🚀 Instalación y Configuración
 
-### 1. Clonar el repositorio
+### 1. Clonar el repositorio e instalar dependencias
 
 ```bash
 git clone https://github.com/DAVMARTZ/Proyecto_Encuestas.git
 cd Proyecto_Encuestas
-```
-
-### 2. Instalar dependencias
-
-```bash
 npm install
 ```
 
-### 3. Configurar variables de entorno
+### 2. Configurar variables de entorno
 
-Copia el archivo de ejemplo y rellena los valores:
+Copia `.env.example` como `.env` y completa tus datos:
 
 ```bash
 cp .env.example .env
 ```
 
-Edita el `.env` con tus datos:
-
 ```env
 PORT=3000
-
 DB_HOST=localhost
 DB_PORT=5432
-DB_USER=tu_usuario_postgres
+DB_USER=postgres
 DB_PASSWORD=tu_contraseña
-DB_NAME=nombre_de_tu_base_de_datos
-FIREBASE_PROJECT_ID=id_de_tu_proyecto
+DB_NAME=proyecto_encuestas
+
+# ID del proyecto de Firebase con el que el frontend inicia sesión
+FIREBASE_PROJECT_ID=id_de_tu_proyecto_firebase
+
+# Origen permitido por CORS (si son varios, separados por coma)
 FRONTEND_URL=http://localhost:4200
+
+# Límite de peticiones por minuto y por IP
 RATE_LIMIT_MAX=600
 ```
 
-### 4. Crear la base de datos en PostgreSQL
+| Variable | Tipo | Requerida | Default | Descripción |
+| :--- | :--- | :--- | :--- | :--- |
+| `PORT` | number | ✅ | — | Puerto HTTP del servidor |
+| `DB_HOST` | string | ✅ | — | Host de PostgreSQL |
+| `DB_PORT` | number | ❌ | `5432` | Puerto de PostgreSQL |
+| `DB_USER` | string | ✅ | — | Usuario de la base de datos |
+| `DB_PASSWORD` | string | ❌ | `""` | Contraseña de PostgreSQL |
+| `DB_NAME` | string | ✅ | — | Nombre de la base de datos |
+| `FIREBASE_PROJECT_ID` | string | ✅ | — | ID del proyecto de Firebase |
+| `FRONTEND_URL` | string | ❌ | `http://localhost:4200` | Orígenes permitidos por CORS |
+| `RATE_LIMIT_MAX` | number | ❌ | `600` | Peticiones máximas por minuto por IP |
 
-Conéctate a PostgreSQL y crea la base de datos y el schema:
+La validación de estas variables se realiza al arrancar en [`environment-vars.ts`](src/infraestrucure/config/environment-vars.ts); si falta alguna requerida, la aplicación no inicia.
 
-```sql
-CREATE DATABASE nombre_de_tu_base_de_datos;
+### 3. Preparar la base de datos en PostgreSQL
 
-\c nombre_de_tu_base_de_datos
+TypeORM está configurado con `synchronize: false` en [`data-base.ts`](src/infraestrucure/config/data-base.ts), por lo que las tablas se crean mediante los scripts SQL incluidos:
 
-CREATE SCHEMA users;
-```
+* **Base de datos nueva:**
+  1. Crea la base de datos `proyecto_encuestas` en PostgreSQL.
+  2. Ejecuta [`init_database.sql`](init_database.sql) (es seguro ejecutarlo más de una vez; crea roles `ADMIN` y `STUDENT` y el usuario administrador inicial).
+  3. Enlaza el usuario administrador inicial con su UID real de Firebase:
+     ```sql
+     UPDATE users SET firebase_uid = 'UID_DE_LA_CUENTA_EN_FIREBASE' WHERE user_id = 1;
+     ```
+* **Base creada con una versión anterior del proyecto:** ejecuta una vez [`ajuste_base_existente.sql`](ajuste_base_existente.sql) y luego [`ajuste_firebase.sql`](ajuste_firebase.sql).
 
-> El proyecto usa `synchronize: true` en TypeORM durante desarrollo, por lo que las tablas se crean automáticamente al levantar la app.
-
-### 5. Correr en modo desarrollo
+### 4. Ejecutar el servidor
 
 ```bash
+# Modo desarrollo (recarga automática con tsx)
 npm run dev
-```
 
-### 6. Compilar para producción
-
-```bash
+# Compilar TypeScript -> JavaScript en dist/
 npm run build
+
+# Ejecutar compilado en producción
 npm run start
+
+# Ejecutar suite de pruebas de seguridad (ver SEGURIDAD.md)
+npm run test:security
 ```
 
 ---
 
-## 📡 Endpoints de la API (Guía Completa para Postman)
+## 🔐 Autenticación y Seguridad
 
-Base URL: `http://localhost:4000/api`
-
-> 💡 **Nota de inicio:** Como la base de datos empieza desde cero, ejecuta las peticiones en el orden numérico indicado abajo. Las rutas privadas requieren el encabezado `Authorization: Bearer <tu_token>`.
-
----
-
-### 1. 🛡️ Crear Rol de Administrador
-
-* **Método:** `POST`
-* **Ruta:** `/roles`
-* **Acceso:** Público
-* **Headers:** `Content-Type: application/json`
-* **Body:**
-
-```json
-{
-  "name": "ADMIN",
-  "description": "Administrador con control total del sistema"
-}
-```
-
-* **Respuesta (`201 Created`):**
-
-```json
-{
-  "roleId": 1,
-  "name": "ADMIN",
-  "description": "Administrador con control total del sistema",
-  "status": 1
-}
-```
+* **Firebase Authentication:** El inicio de sesión, registro y recuperación de contraseña se realizan en Firebase (desde el frontend `ProyectoEncuestas_Front`). El backend ya no expone `/users/login` ni guarda contraseñas.
+* **Validación en cada petición:** [`authMiddleware.ts`](src/infraestrucure/web/authMiddleware.ts) verifica el `Bearer Token` de Firebase con `firebase-admin`. En su primer ingreso, registra automáticamente al usuario en PostgreSQL como `STUDENT` (`role_id = 2`), enlazado exclusivamente por `firebase_uid`.
+* **Autorización desde BD:** El rol y el estado activo (`status_user = 1`) se consultan en PostgreSQL en cada petición. Un token inválido responde `401` y un usuario inactivo responde `403`.
+* **Protección HTTP ([`securityMiddleware.ts`](src/infraestrucure/web/securityMiddleware.ts)):** Cabeceras de seguridad (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `CSP`, `HSTS`, `Cache-Control: no-store`), CORS restringido a `FRONTEND_URL`, límite de cuerpo JSON de `5 MB`, filtro de bytes nulos y rate limiting por IP.
 
 ---
 
-### 2. 🎓 Crear Rol de Estudiante / Usuario
+## 📡 Resumen de Endpoints (`/api`)
 
-* **Método:** `POST`
-* **Ruta:** `/roles`
-* **Acceso:** Público
-* **Headers:** `Content-Type: application/json`
-* **Body:**
+**Base URL:** `http://localhost:3000/api`
 
-```json
-{
-  "name": "STUDENT",
-  "description": "Usuario encuestado"
-}
-```
+| Módulo | Endpoints principales | Acceso |
+| :--- | :--- | :--- |
+| **Salud** | `GET /health` | Público |
+| **Roles** | `GET /roles`, `GET /roles/:id`, `POST /roles`, `PUT /roles/:id`, `PATCH /roles/:id/(activate\|deactivate)`, `DELETE /roles/:id` | `ADMIN` |
+| **Usuarios** | `GET /users/me`, `GET /users/:id`, `PUT\|PATCH /users/:id` | Autenticado / Propio o `ADMIN` |
+| **Usuarios (Admin)** | `GET /users`, `GET /users/students`, `GET /users/email/:email`, `PATCH /users/:id/(activate\|deactivate)`, `DELETE /users/:id` | `ADMIN` |
+| **Encuestas** | `GET /surveys`, `GET /surveys/:id` | Autenticado |
+| **Encuestas (Admin)** | `GET /users/:userId/surveys`, `POST /surveys`, `PUT /surveys/:id`, `PATCH /surveys/:id/(publish\|draft\|activate\|deactivate)`, `DELETE /surveys/:id` | `ADMIN` |
+| **Preguntas** | `GET /surveys/:surveyId/questions`, `GET /questions/:id`, `POST /surveys/:surveyId/questions`, `POST /questions`, `PUT /questions/:id`, `PATCH /questions/:id/(activate\|deactivate)`, `DELETE /questions/:id` | `ADMIN` (solo editable en borrador) |
+| **Opciones** | `GET /questions/:questionId/options`, `GET /options/:id`, `POST /questions/:questionId/options`, `POST /options`, `PUT /options/:id`, `PATCH /options/:id/(activate\|deactivate)`, `DELETE /options/:id` | `ADMIN` (solo editable en borrador) |
+| **Respuestas** | `POST /surveys/:surveyId/responses`, `GET /users/me/responses` | Autenticado (1 respuesta por encuesta) |
+| **Métricas y Dashboards** | `GET /surveys/:surveyId/responses`, `GET /surveys/:surveyId/statistics?from=&to=`, `GET /students/:studentId/dashboard` | `ADMIN` |
 
-* **Respuesta (`201 Created`):**
-
-```json
-{
-  "roleId": 2,
-  "name": "STUDENT",
-  "description": "Usuario encuestado",
-  "status": 1
-}
-```
+Para ver todos los cuerpos JSON de ejemplo y pruebas detalladas, revisa [`POSTMAN_GUIA_PRUEBAS.md`](POSTMAN_GUIA_PRUEBAS.md) o importa [`Proyecto_Encuestas.postman_collection.json`](Proyecto_Encuestas.postman_collection.json).
 
 ---
 
-### 3. 👥 Listar Roles Disponibles
-
-* **Método:** `GET`
-* **Ruta:** `/roles`
-* **Acceso:** Público
-* **Respuesta (`200 OK`):**
-
-```json
-[
-  { "roleId": 1, "name": "ADMIN", "description": "Administrador...", "status": 1 },
-  { "roleId": 2, "name": "STUDENT", "description": "Usuario encuestado", "status": 1 }
-]
-```
-
----
-
-### 4. 🔑 Inicio de Sesión con Firebase
-
-El inicio de sesión y el registro se hacen en Firebase. El backend valida el token de Firebase en cada petición y crea al usuario como `STUDENT` en su primer ingreso. Envía el token en `Authorization` > `Bearer Token`.
-
----
-
-### 7. 🔍 Consultar Usuario por ID
-
-* **Método:** `GET`
-* **Ruta:** `/users/1`
-* **Acceso:** Protegido (`Bearer Token`)
-* **Respuesta (`200 OK`):**
-
-```json
-{
-  "id": 1,
-  "name": "Ana Silva",
-  "email": "ana.silva@correo.com",
-  "status": 1,
-  "roleId": 1
-}
-```
-
----
-
-### 8. 📧 Consultar Usuario por Email
-
-* **Método:** `GET`
-* **Ruta:** `/users/email/david.martinez@correo.com`
-* **Acceso:** Protegido (`Bearer Token`)
-* **Respuesta (`200 OK`):**
-
-```json
-{
-  "id": 2,
-  "name": "David Martinez",
-  "email": "david.martinez@correo.com",
-  "status": 1,
-  "roleId": 2
-}
-```
-
----
-
-### 9. 📋 Listar Todos los Usuarios Activos
-
-* **Método:** `GET`
-* **Ruta:** `/users`
-* **Acceso:** Protegido (`Bearer Token`)
-* **Parámetros Opcionales:** `?includeInactive=true` (para incluir usuarios con status 0)
-* **Respuesta (`200 OK`):**
-
-```json
-[
-  {
-    "id": 1,
-    "name": "Ana Silva",
-    "email": "ana.silva@correo.com",
-    "status": 1,
-    "roleId": 1
-  },
-  {
-    "id": 2,
-    "name": "David Martinez",
-    "email": "david.martinez@correo.com",
-    "status": 1,
-    "roleId": 2
-  }
-]
-```
-
----
-
-### 10. ✏️ Actualizar Datos de Usuario
-
-* **Método:** `PUT` (o `PATCH`)
-* **Ruta:** `/users/2`
-* **Acceso:** Protegido (`Bearer Token`)
-* **Headers:** `Content-Type: application/json`
-* **Body:**
-
-```json
-{
-  "name": "David Martinez Castro"
-}
-```
-
-* **Respuesta (`200 OK`):**
-
-```json
-{
-  "message": "Usuario actualizado con éxito"
-}
-```
-
----
-
-### 11. 🚫 Baja Lógica de Usuario (Inactivar)
-
-* **Método:** `DELETE` (o `PATCH /users/:id/deactivate`)
-* **Ruta:** `/users/2`
-* **Acceso:** Protegido (`Bearer Token` + Rol ADMIN `1`)
-* **Respuesta (`200 OK`):**
-
-```json
-{
-  "message": "Usuario dado de baja lógicamente con éxito (status: 0 - INACTIVO)"
-}
-```
-
----
-
-### 12. 🔄 Reactivar Usuario Inactivo
-
-* **Método:** `PATCH`
-* **Ruta:** `/users/2/activate`
-* **Acceso:** Protegido (`Bearer Token` + Rol ADMIN `1`)
-* **Respuesta (`200 OK`):**
-
-```json
-{
-  "message": "Usuario reactivado correctamente (status: 1 - ACTIVO)"
-}
-```
-
----
-
-## 📦 Dependencias
+## 📦 Dependencias Principales
 
 ### Producción
-
-| Paquete     | Versión | Para qué sirve                                           |
-| ----------- | -------- | --------------------------------------------------------- |
-| `express` | ^5.2.1   | Framework HTTP para crear la API REST                     |
-| `dotenv`  | ^17.4.2  | Carga variables de entorno desde`.env`                  |
-| `joi`     | ^18.2.3  | Validación de esquemas (body, env vars)                  |
-| `pg`      | ^8.23.0  | Driver de PostgreSQL para Node.js (requerido por TypeORM) |
+| Paquete | Versión | Uso |
+| :--- | :--- | :--- |
+| `express` | ^4.21.2 | Servidor HTTP y enrutamiento REST |
+| `typeorm` | ^0.3.20 | Mapeo objeto-relacional (PostgreSQL) |
+| `pg` | ^8.13.3 | Driver de PostgreSQL |
+| `firebase-admin` | ^14.5.0 | Verificación de ID Tokens de Firebase |
+| `joi` | ^17.13.3 | Validación de variables de entorno y payloads |
+| `cors` | ^2.8.6 | Control de orígenes permitidos |
+| `dotenv` | ^16.4.7 | Carga de variables desde `.env` |
+| `reflect-metadata` | ^0.2.2 | Soporte de decoradores de TypeORM |
 
 ### Desarrollo
-
-| Paquete            | Versión | Para qué sirve                                                        |
-| ------------------ | -------- | ---------------------------------------------------------------------- |
-| `typescript`     | ^7.0.2   | Compilador de TypeScript                                               |
-| `tsx`            | ^4.23.1  | Ejecuta TypeScript directamente sin compilar (usado en`npm run dev`) |
-| `ts-node`        | ^10.9.2  | Alternativa a tsx para ejecutar TS                                     |
-| `nodemon`        | ^3.1.14  | Reinicia automáticamente el servidor al detectar cambios              |
-| `@types/express` | ^5.0.6   | Tipos de TypeScript para Express                                       |
+| Paquete | Versión | Uso |
+| :--- | :--- | :--- |
+| `typescript` | ^5.8.2 | Compilador TypeScript |
+| `tsx` | ^4.19.3 | Ejecución y watch mode directo en TS |
+| `@types/express`, `@types/cors`, `@types/node`, `@types/pg` | — | Definiciones de tipos |
 
 ---
 
-## 📝 Scripts Disponibles
+## 📚 Documentación Complementaria
 
-```bash
-npm run dev      # Modo desarrollo con hot-reload (nodemon + tsx)
-npm run build    # Compila TypeScript → JavaScript en /dist
-npm run start    # Ejecuta la versión compilada desde /dist
-```
-
----
-
-## 🗄️ Modelo de Base de Datos
-
-### Schema: `users`
-
-### Tabla: `users`
-
-| Columna           | Tipo             | Restricciones      | Descripción                 |
-| ----------------- | ---------------- | ------------------ | ---------------------------- |
-| `id_user`       | `INTEGER`      | PK, AUTO_INCREMENT | Identificador único         |
-| `name_user`     | `VARCHAR(255)` | NOT NULL           | Nombre completo              |
-| `email_user`    | `VARCHAR(255)` | NOT NULL, UNIQUE   | Email (único)               |
-| `password_user` | `VARCHAR(255)` | NOT NULL           | Contraseña                  |
-| `status_user`   | `INTEGER`      | DEFAULT 1          | 1 = activo, 0 = baja lógica |
-
-> El proyecto implementa **baja lógica**: los usuarios nunca se eliminan físicamente, solo se cambia `status_user` a `0`.
-
----
-
-## 🔒 Variables de Entorno Requeridas
-
-| Variable        | Tipo   | Requerida | Default  | Descripción                   |
-| --------------- | ------ | --------- | -------- | ------------------------------ |
-| `PORT`        | number | ✅        | —       | Puerto donde corre el servidor |
-| `DB_HOST`     | string | ✅        | —       | Host de PostgreSQL             |
-| `DB_PORT`     | number | ❌        | `5432` | Puerto de PostgreSQL           |
-| `DB_USER`     | string | ✅        | —       | Usuario de la BD               |
-| `DB_PASSWORD` | string | ❌        | `""`   | Contraseña de la BD           |
-| `DB_NAME`     | string | ✅        | —       | Nombre de la base de datos     |
-| `FIREBASE_PROJECT_ID` | string | ✅ | — | ID del proyecto de Firebase con el que se inicia sesión |
-| `FRONTEND_URL` | string | ❌ | `http://localhost:4200` | Origen permitido por CORS; si son varios, separados por coma |
-| `RATE_LIMIT_MAX` | number | ❌ | `600` | Peticiones permitidas por minuto y por IP |
-
-La validación de estas variables se realiza con **Joi** al iniciar la aplicación en [`environment-vars.ts`](src/infraestrucure/config/environment-vars.ts). Si falta alguna variable requerida, la app no arranca y muestra el error específico.
-
----
-
-## 🧩 ¿Cómo agregar un nuevo módulo con esta arquitectura?
-
-Si quisieras agregar, por ejemplo, el módulo de **Encuestas**, deberías seguir este orden:
-
-1. **`domain/`** → Crear `Survey.ts` (interface) y `SurveyPort.ts` (contrato de métodos)
-2. **`application/`** → Crear `SurveyApplication.ts` con la lógica de negocio
-3. **`infraestrucure/entities/`** → Crear la entidad TypeORM `Survey.ts`
-4. **`infraestrucure/adapter/`** → Crear `SurveyAdapter.ts` que implemente `SurveyPort`
-5. **`infraestrucure/controller/`** → Crear `SurveyController.ts`
-6. **`infraestrucure/routes/`** → Crear `SurveyRoutes.ts` con el wiring y las rutas
-7. **`infraestrucure/web/app.ts`** → Registrar las nuevas rutas
+* [`DEV3.MD`](DEV3.MD) — Manual técnico integral (arquitectura, diagrama ER, trazabilidad y API Reference completo).
+* [`POSTMAN_GUIA_PRUEBAS.md`](POSTMAN_GUIA_PRUEBAS.md) — Ejemplos listos para probar cada endpoint en Postman.
+* [`CAMBIOS.md`](CAMBIOS.md) — Decisiones de negocio y registro de cambios.
+* [`SEGURIDAD.md`](SEGURIDAD.md) — Auditoría de seguridad, límites y ejecución de `npm run test:security`.
 
 ---
 
 ## 👤 Autor
 
-**Malory Farfan**
-Proyecto Backend — Arquitectura Hexagonal con Node.js + TypeScript
+**Malory Farfan** y equipo — Proyecto Backend de Encuestas (Arquitectura Hexagonal con Node.js + TypeScript).
