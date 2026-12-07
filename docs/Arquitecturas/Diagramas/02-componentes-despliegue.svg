@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2F5496"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="800" fill="#ffffff"/>
+  <text x="600" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#1F3864">Diagrama de componentes y despliegue</text>
+
+  <!-- Límites -->
+  <rect x="20" y="95" width="270" height="380" rx="10" fill="#F7F9FC" stroke="#8EAADB" stroke-width="1.5" stroke-dasharray="7,5"/>
+  <text x="36" y="118" font-size="13" font-weight="700" fill="#2F5496">EQUIPO DEL USUARIO</text>
+  <rect x="330" y="95" width="520" height="640" rx="10" fill="#F7F9FC" stroke="#8EAADB" stroke-width="1.5" stroke-dasharray="7,5"/>
+  <text x="346" y="118" font-size="13" font-weight="700" fill="#2F5496">SERVIDOR · DOCKER COMPOSE (red encuestas_net)</text>
+
+  <!-- Navegador -->
+  <rect x="40" y="135" width="230" height="320" rx="10" fill="#ffffff" stroke="#2F5496" stroke-width="2"/>
+  <rect x="40" y="135" width="230" height="44" rx="10" fill="#2F5496"/>
+  <rect x="40" y="165" width="230" height="14" fill="#2F5496"/>
+  <text x="155" y="163" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Navegador o app Android</text>
+  <g font-size="13" fill="#262626">
+    <text x="56" y="206" font-weight="700" fill="#1F3864">Angular 22 (SPA)</text>
+    <text x="56" y="234">• AuthService (Firebase)</text>
+    <text x="56" y="258">• authInterceptor: token Bearer</text>
+    <text x="56" y="282">• authGuard / adminGuard</text>
+    <text x="56" y="306">• EncuestasService (API)</text>
+    <text x="56" y="330">• QR: qrcode y jsQR (cámara)</text>
+    <text x="56" y="354">• Widget de chat</text>
+    <text x="56" y="390" font-weight="700" fill="#1F3864">Capacitor 8</text>
+    <text x="56" y="414">• misma app en Android</text>
+  </g>
+
+  <!-- Contenedor frontend -->
+  <rect x="360" y="135" width="460" height="150" rx="10" fill="#ffffff" stroke="#2F5496" stroke-width="2"/>
+  <rect x="360" y="135" width="460" height="40" rx="10" fill="#1F3864"/>
+  <rect x="360" y="160" width="460" height="15" fill="#1F3864"/>
+  <text x="378" y="161" font-size="15" font-weight="700" fill="#ffffff">frontend · nginx:alpine</text>
+  <text x="802" y="161" text-anchor="end" font-size="12.5" fill="#D9E2F3">puerto 8083 → 80 (expuesto)</text>
+  <g font-size="13" fill="#262626">
+    <text x="378" y="202">• Sirve el front compilado (HTML, JS, CSS)</text>
+    <text x="378" y="226">• Reenvía /api/* al backend (mismo origen, sin CORS)</text>
+    <text x="378" y="250">• CSP y cabeceras de seguridad · gzip</text>
+    <text x="378" y="274">• Límite de 30 peticiones por segundo al API</text>
+  </g>
+
+  <!-- Contenedor backend -->
+  <rect x="360" y="335" width="460" height="190" rx="10" fill="#ffffff" stroke="#2F5496" stroke-width="2"/>
+  <rect x="360" y="335" width="460" height="40" rx="10" fill="#1F3864"/>
+  <rect x="360" y="360" width="460" height="15" fill="#1F3864"/>
+  <text x="378" y="361" font-size="15" font-weight="700" fill="#ffffff">backend · node:22-alpine</text>
+  <text x="802" y="361" text-anchor="end" font-size="12.5" fill="#D9E2F3">127.0.0.1:3000 → 3000</text>
+  <g font-size="13" fill="#262626">
+    <text x="378" y="402">• Express 4 + TypeScript, arquitectura hexagonal</text>
+    <text x="378" y="426">• authMiddleware: firebase-admin verifyIdToken</text>
+    <text x="378" y="450">• Roles desde la base, validadores Joi, límites</text>
+    <text x="378" y="474">• Reglas de encuestas, respuestas y analítica</text>
+    <text x="378" y="498">• GeminiAdapter (asistente y resumen IA)</text>
+  </g>
+
+  <!-- Contenedor db -->
+  <rect x="360" y="585" width="460" height="125" rx="10" fill="#ffffff" stroke="#2F5496" stroke-width="2"/>
+  <rect x="360" y="585" width="460" height="40" rx="10" fill="#1F3864"/>
+  <rect x="360" y="610" width="460" height="15" fill="#1F3864"/>
+  <text x="378" y="611" font-size="15" font-weight="700" fill="#ffffff">db · postgres:16-alpine</text>
+  <text x="802" y="611" text-anchor="end" font-size="12.5" fill="#D9E2F3">127.0.0.1:5433 → 5432</text>
+  <g font-size="13" fill="#262626">
+    <text x="378" y="652">• Volumen persistente de datos</text>
+    <text x="378" y="676">• init_database.sql al crear el volumen</text>
+    <text x="378" y="700">• Borrado lógico en todas las tablas</text>
+  </g>
+
+  <!-- Externos -->
+  <g text-anchor="middle">
+    <rect x="900" y="150" width="270" height="105" rx="12" fill="#D9E2F3" stroke="#2F5496" stroke-width="2"/>
+    <text x="1035" y="190" font-size="15" font-weight="700" fill="#1F3864">Firebase Authentication</text>
+    <text x="1035" y="213" font-size="12.5" fill="#404040">correo y contraseña</text>
+    <text x="1035" y="233" font-size="12.5" fill="#404040">Microsoft Entra ID (universidad)</text>
+
+    <rect x="900" y="420" width="270" height="85" rx="12" fill="#D9E2F3" stroke="#2F5496" stroke-width="2"/>
+    <text x="1035" y="457" font-size="15" font-weight="700" fill="#1F3864">Gemini (Google)</text>
+    <text x="1035" y="481" font-size="12.5" fill="#404040">opcional: sin clave, el chat da 503</text>
+
+    <rect x="40" y="560" width="230" height="85" rx="12" fill="#D9E2F3" stroke="#2F5496" stroke-width="2"/>
+    <text x="155" y="597" font-size="15" font-weight="700" fill="#1F3864">Cloud Firestore</text>
+    <text x="155" y="621" font-size="12.5" fill="#404040">réplica de la foto de perfil</text>
+  </g>
+
+  <!-- Flechas -->
+  <g stroke="#2F5496" stroke-width="2" fill="none" marker-end="url(#f)">
+    <path d="M270,210 L355,210"/>
+    <path d="M590,287 L590,330"/>
+    <path d="M590,527 L590,580"/>
+    <path d="M155,457 L155,555"/>
+    <path d="M240,135 L240,70 L1035,70 L1035,145"/>
+    <path d="M822,395 L960,260"/>
+    <path d="M822,470 L895,465"/>
+  </g>
+  <g font-size="12.5" fill="#262626">
+    <text x="312" y="200" text-anchor="middle">HTTP</text>
+    <text x="602" y="314">/api (proxy)</text>
+    <text x="602" y="560">TCP 5432 · TypeORM</text>
+    <text x="167" y="512">foto de perfil</text>
+    <text x="600" y="62" text-anchor="middle">inicio de sesión en ventana emergente → ID token (JWT)</text>
+    <text x="930" y="322">valida el token</text>
+    <text x="930" y="338">(claves públicas)</text>
+    <text x="858" y="456" font-size="11.5">chat</text>
+  </g>
+
+  <text x="600" y="775" text-anchor="middle" font-size="12.5" fill="#595959">Solo el puerto 8083 queda expuesto a la red; el backend y la base escuchan en 127.0.0.1. Los tres contenedores tienen chequeo de salud.</text>
+</svg>
