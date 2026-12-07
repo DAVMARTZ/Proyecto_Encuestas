@@ -1,5 +1,12 @@
 import { SessionUser, User } from "../domain/User";
 import { StudentSummary, UserPort } from "../domain/UserPort";
+import { ROLES } from "../domain/Role";
+
+/** Compara sin distinguir mayúsculas ni espacios; la lista ya llega en minúsculas. */
+export const isAdminEmail = (email: string | undefined, adminEmails: string[]): boolean => {
+  if (!email) return false;
+  return adminEmails.includes(email.trim().toLowerCase());
+};
 
 export class UserApplication {
   private port: UserPort;
@@ -10,12 +17,25 @@ export class UserApplication {
 
   /**
    * Devuelve el usuario de la sesión a partir de su cuenta de Firebase.
-   * En su primer ingreso lo crea como STUDENT. Las cuentas se enlazan solo por UID,
+   * En su primer ingreso lo crea como ADMIN si su correo está en la lista de administradores
+   * (ADMIN_EMAILS) y como STUDENT en los demás casos. Las cuentas se enlazan solo por UID,
    * nunca por correo, para que nadie herede otra cuenta registrando su correo en Firebase.
+   *
+   * La lista solo asciende: si un usuario activo ya existente aparece en ella, pasa a ADMIN.
+   * Nunca quita el rol de administrador, para no deshacer lo que se haya asignado desde el panel.
    */
-  async getOrCreateSessionUser(identity: { uid: string; email?: string; name?: string }): Promise<SessionUser> {
+  async getOrCreateSessionUser(
+    identity: { uid: string; email?: string; name?: string },
+    adminEmails: string[] = []
+  ): Promise<SessionUser> {
+    const isAdmin = isAdminEmail(identity.email, adminEmails);
+
     const existing = await this.port.getSessionUserByFirebaseUid(identity.uid);
     if (existing) {
+      if (isAdmin && Number(existing.status) === 1 && existing.roleId !== ROLES.ADMIN && existing.id) {
+        await this.port.updateUser(existing.id, { roleId: ROLES.ADMIN });
+        return { ...existing, roleId: ROLES.ADMIN };
+      }
       return existing;
     }
 
@@ -25,7 +45,9 @@ export class UserApplication {
 
     try {
       const name = (identity.name || identity.email.split("@")[0]).slice(0, 150);
-      await this.port.createUser({ name, email: identity.email, firebaseUid: identity.uid, status: 1 });
+      // Sin roleId, el adaptador asigna el rol STUDENT como siempre
+      const roleId = isAdmin ? ROLES.ADMIN : undefined;
+      await this.port.createUser({ name, email: identity.email, firebaseUid: identity.uid, status: 1, roleId });
     } catch (error) {
       // Dos peticiones simultáneas del primer ingreso: la otra ya lo creó
       const created = await this.port.getSessionUserByFirebaseUid(identity.uid);

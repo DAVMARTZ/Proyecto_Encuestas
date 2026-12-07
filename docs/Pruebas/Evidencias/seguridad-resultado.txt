@@ -1,6 +1,6 @@
 Suite de seguridad (npm run test:security)
-Fecha: 2026-12-01 23:19
-Entorno: API local en el puerto 3001, PostgreSQL temporal (base encuestas_prueba) y emulador de Firebase Auth
+Fecha: 2026-12-06 23:40
+Entorno: API local en el puerto 3001 recien iniciada, PostgreSQL temporal (base encuestas_prueba_login), emulador de Firebase Auth y ADMIN_EMAILS de prueba
 
 
 --- A. Autenticacion
@@ -19,6 +19,8 @@ Entorno: API local en el puerto 3001, PostgreSQL temporal (base encuestas_prueba
 
 --- H. Fugas de informacion y cabeceras
 
---- I. Limite de peticiones
+--- I. Dominio institucional, Microsoft y roles
 
-RESULTADO: 217 correctas, 0 fallidas de 217
+--- J. Limite de peticiones
+
+RESULTADO: 230 correctas, 0 fallidas de 230

@@ -13,6 +13,7 @@ export type ReturnEnvironmentVars = {
     TRUST_PROXY:number;
     ALLOWED_EMAIL_DOMAIN:string;
     REQUIRE_EMAIL_VERIFIED:boolean;
+    ADMIN_EMAILS:string[];
     FRONTEND_URL:string;
     RATE_LIMIT_MAX:number;
     LLM_API_KEY: string;
@@ -42,6 +43,7 @@ function validateEnVars(vars: NodeJS.ProcessEnv): ValidationEnvironmentVars {
         TRUST_PROXY: joi.number().integer().min(0).max(5).default(1),
         ALLOWED_EMAIL_DOMAIN: joi.string().trim().lowercase().empty("").default("uniempresarial.edu.co"),
         REQUIRE_EMAIL_VERIFIED: joi.boolean().truthy("true", "1").falsy("false", "0").default(true),
+        ADMIN_EMAILS: joi.string().trim().allow("").default(""), // Correos de administradores, separados por coma
         FRONTEND_URL: joi.string().default("http://localhost:4200"), // Si hay varias, separadas por coma
         RATE_LIMIT_MAX: joi.number().integer().positive().default(600), // Peticiones por minuto y por IP
         LLM_API_KEY: joi.string().trim().allow("").default(""),
@@ -58,7 +60,11 @@ function validateEnVars(vars: NodeJS.ProcessEnv): ValidationEnvironmentVars {
     return {error, value}
 }
 
-const loadEnvVars = () : ReturnEnvironmentVars => {
+// Convierte "a@x.co, B@x.co" en ["a@x.co", "b@x.co"]
+const parseEmailList = (lista: string): string[] =>
+    lista.split(",").map((correo) => correo.trim().toLowerCase()).filter((correo) => correo.length > 0);
+
+const loadEnvVars =() : ReturnEnvironmentVars => {
     //Validar los datos
     const result = validateEnVars(process.env);
     if(result.error){
@@ -78,6 +84,7 @@ const loadEnvVars = () : ReturnEnvironmentVars => {
         TRUST_PROXY: Number(value.TRUST_PROXY),
         ALLOWED_EMAIL_DOMAIN: value.ALLOWED_EMAIL_DOMAIN.replace(/^@+/, ""),
         REQUIRE_EMAIL_VERIFIED: Boolean(value.REQUIRE_EMAIL_VERIFIED),
+        ADMIN_EMAILS: parseEmailList(String(value.ADMIN_EMAILS ?? "")),
         FRONTEND_URL: value.FRONTEND_URL,
         RATE_LIMIT_MAX: value.RATE_LIMIT_MAX,
         LLM_API_KEY: value.LLM_API_KEY,

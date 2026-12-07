@@ -21,7 +21,8 @@ Esta guía explica cómo cualquier integrante del equipo puede levantar el backe
    ```
    Edita `.env` y completa como mínimo:
    - `DB_PASSWORD` (clave local de PostgreSQL)
-   - `FIREBASE_PROJECT_ID` (ID del proyecto Firebase del equipo)
+   - `FIREBASE_PROJECT_ID` (ID del proyecto Firebase del equipo). **Debe ser el mismo proyecto con el que inicia sesión el front** (su `FIREBASE_PROJECT_ID` al compilar la imagen); si es otro, todos los ingresos responden "Token inválido o expirado"
+   - `ADMIN_EMAILS` (correos `@uniempresarial.edu.co` que entran como administradores, separados por coma; los demás entran como estudiantes)
    - `LLM_API_KEY` (opcional; si queda vacío el asistente IA devuelve `503` controlado)
 3. Construye y levanta los contenedores:
    ```bash

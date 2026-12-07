@@ -142,7 +142,10 @@ RATE_LIMIT_MAX=600
 | `DB_USER` | string | ✅ | — | Usuario de la base de datos |
 | `DB_PASSWORD` | string | ❌ | `""` | Contraseña de PostgreSQL |
 | `DB_NAME` | string | ✅ | — | Nombre de la base de datos |
-| `FIREBASE_PROJECT_ID` | string | ✅ | — | ID del proyecto de Firebase |
+| `FIREBASE_PROJECT_ID` | string | ✅ | — | ID del proyecto de Firebase (el mismo que usa el front) |
+| `ALLOWED_EMAIL_DOMAIN` | string | ❌ | `uniempresarial.edu.co` | Único dominio de correo que puede ingresar |
+| `REQUIRE_EMAIL_VERIFIED` | boolean | ❌ | `true` | Exige correo verificado al ingresar con correo y contraseña (con Microsoft no aplica) |
+| `ADMIN_EMAILS` | string | ❌ | `""` | Correos que entran como ADMIN, separados por coma; los demás entran como STUDENT |
 | `FRONTEND_URL` | string | ❌ | `http://localhost:4200` | Orígenes permitidos por CORS |
 | `RATE_LIMIT_MAX` | number | ❌ | `600` | Peticiones máximas por minuto por IP |
 

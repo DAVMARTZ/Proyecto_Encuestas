@@ -42,6 +42,19 @@ export const isAllowedInstitutionalEmail = (
     return parts[1] === normalizedDomain;
 };
 
+/**
+ * Indica si el correo de la sesión se puede dar por comprobado.
+ * Firebase marca como "no verificados" los correos institucionales que entran con Microsoft,
+ * aunque Microsoft ya comprobó la identidad de la persona; por eso ese proveedor se acepta.
+ * Con correo y contraseña se sigue exigiendo que el correo esté verificado.
+ */
+export const isEmailVerifiedForLogin = (identity: {
+    email_verified?: boolean;
+    firebase?: { sign_in_provider?: string };
+}): boolean => {
+    return identity.email_verified === true || identity.firebase?.sign_in_provider === "microsoft.com";
+};
+
 export const loadEmail = (data: any): ReturnEmail => {
     const result = validateEmail(data);
     if (result.error) {

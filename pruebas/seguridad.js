@@ -59,15 +59,39 @@ async function http(method, ruta, opciones = {}) {
 }
 
 const unico = Date.now();
-async function cuenta(alias, nombre) {
-  const email = `${alias}.${unico}@prueba.co`;
-  const r = await fetch(`${EMULATOR}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake`, {
+const DOMINIO = process.env.ALLOWED_EMAIL_DOMAIN || "uniempresarial.edu.co";
+const emulador = async (ruta, body, headers = {}) => {
+  const r = await fetch(`${EMULATOR}/identitytoolkit.googleapis.com/v1/${ruta}`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email, password: "PruebaLocal123", displayName: nombre, returnSecureToken: true }),
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body),
   });
-  const j = await r.json();
+  return r.json();
+};
+
+/** Cuenta de correo y contraseña. Por defecto institucional y con el correo ya verificado. */
+async function cuenta(alias, nombre, { dominio = DOMINIO, verificado = true } = {}) {
+  const email = `${alias}.${unico}@${dominio}`;
+  const password = "PruebaLocal123";
+  const j = await emulador("accounts:signUp?key=fake", { email, password, displayName: nombre, returnSecureToken: true });
   if (!j.idToken) throw new Error("No se pudo crear la cuenta de prueba: " + JSON.stringify(j));
+  if (!verificado) return { email, uid: j.localId, token: j.idToken };
+  // Marca el correo como verificado (solo el emulador lo permite así) y vuelve a iniciar sesión
+  await emulador(`projects/${PROJECT_ID}/accounts:update`, { localId: j.localId, emailVerified: true }, { authorization: "Bearer owner" });
+  const s = await emulador("accounts:signInWithPassword?key=fake", { email, password, returnSecureToken: true });
+  if (!s.idToken) throw new Error("No se pudo iniciar sesión con la cuenta de prueba: " + JSON.stringify(s));
+  return { email, uid: s.localId, token: s.idToken };
+}
+
+/** Ingreso simulado con Microsoft: Firebase entrega el correo como "no verificado", igual que en la realidad. */
+async function cuentaMicrosoft(email, nombre) {
+  const idToken = JSON.stringify({ sub: `ms-${email}`, email, email_verified: false, name: nombre });
+  const j = await emulador("accounts:signInWithIdp?key=fake", {
+    postBody: `id_token=${encodeURIComponent(idToken)}&providerId=microsoft.com`,
+    requestUri: "http://localhost",
+    returnSecureToken: true,
+  });
+  if (!j.idToken) throw new Error("No se pudo simular el ingreso con Microsoft: " + JSON.stringify(j));
   return { email, uid: j.localId, token: j.idToken };
 }
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -150,7 +174,8 @@ async function main() {
     body: JSON.stringify({ email: correoAdmin, password: "PruebaLocal123", returnSecureToken: true }),
   }).then((x) => x.json());
   if (intruso.idToken) {
-    prueba("registrar el correo del admin no da acceso", (await http("GET", "/users", { token: intruso.idToken })).s === 409);
+    // 403 si lo frena el dominio o la verificación del correo; 409 si llega hasta el enlace por UID
+    prueba("registrar el correo del admin no da acceso", [403, 409].includes((await http("GET", "/users", { token: intruso.idToken })).s));
     prueba("el admin sigue enlazado a su UID", (await uno("SELECT firebase_uid FROM users WHERE user_id = 1")).firebase_uid === admin.uid);
   }
 
@@ -323,7 +348,8 @@ async function main() {
   prueba("5000 detalles", (await envia(otra, detallesMuchos, c.token)).s === 400);
   prueba("nombre de 10 KB", (await http("PUT", `/users/${aId}`, { token: a.token, body: { name: "a".repeat(10000) } })).s === 400);
   prueba("avatar de otro tipo", (await http("PUT", `/users/${aId}`, { token: a.token, body: { avatarBase64: "data:image/svg+xml;base64,AAAA" } })).s === 400);
-  prueba("avatar enorme", (await http("PUT", `/users/${aId}`, { token: a.token, body: { avatarBase64: "data:image/png;base64," + "A".repeat(4200000) } })).s === 400);
+  // 413 si supera el límite del cuerpo (4 MB) y 400 si lo frena el validador
+  prueba("avatar enorme", [400, 413].includes((await http("PUT", `/users/${aId}`, { token: a.token, body: { avatarBase64: "data:image/png;base64," + "A".repeat(4200000) } })).s));
   const profundo = "[".repeat(50000) + "]".repeat(50000);
   r = await http("POST", "/surveys", { token: admin.token, raw: `{"title":${profundo}}` });
   prueba("JSON muy anidado no tumba la API", r.s === 400 && sinFuga(r), r.s);
@@ -356,12 +382,49 @@ async function main() {
   r = await http("GET", "/users", { token: admin.token });
   prueba("listado de usuarios sin secretos", !/firebase|password|hash/i.test(r.text));
   r = await http("GET", "/users/students", { token: admin.token });
-  prueba("lista de estudiantes solo con id, nombre y correo", r.json.every((e) => Object.keys(e).sort().join() === "email,id,name"), r.json[0]);
+  // Datos de perfil permitidos (perfil extendido); nunca el UID de Firebase, el rol ni el estado
+  const camposEstudiante = ["id", "name", "email", "career", "semester", "academicGroup", "classroom"];
+  const soloPermitidos = (o) => Object.keys(o).every((k) => camposEstudiante.includes(k));
+  prueba("lista de estudiantes solo con datos de perfil permitidos", r.json.every(soloPermitidos) && !/firebase|password|hash|roleId|status/i.test(r.text), r.json[0]);
   r = await http("GET", `/students/${bId}/dashboard`, { token: admin.token });
-  prueba("dashboard por persona sin secretos", !/firebase|password|hash|roleId|status/i.test(r.text) && Object.keys(r.json.student).sort().join() === "email,id,name", r.json.student);
+  prueba("dashboard por persona sin secretos", !/firebase|password|hash|roleId|status/i.test(r.text) && soloPermitidos(r.json.student), r.json.student);
 
-  // ---------- I. Límite de peticiones (siempre al final)
-  titulo("I. Limite de peticiones");
+  // ---------- I. Dominio institucional, Microsoft y roles
+  titulo("I. Dominio institucional, Microsoft y roles");
+  const rolDe = async (token) => {
+    const res = await http("GET", "/users/me", { token });
+    return { s: res.s, roleId: res.json?.roleId, error: res.json?.error };
+  };
+  for (const dominioAjeno of ["gmail.com", `${DOMINIO}.evil.com`, `sub.${DOMINIO}`, `fake${DOMINIO}`]) {
+    const ajena = await cuenta("ajena", "Cuenta Ajena", { dominio: dominioAjeno });
+    const r1 = await rolDe(ajena.token);
+    prueba(`correo y contraseña @${dominioAjeno} -> 403`, r1.s === 403 && /institucional/i.test(r1.error ?? ""), r1);
+    const ms = await cuentaMicrosoft(`ms.${unico}@${dominioAjeno}`, "Microsoft Ajena");
+    const r2 = await rolDe(ms.token);
+    prueba(`Microsoft @${dominioAjeno} -> 403`, r2.s === 403 && /institucional/i.test(r2.error ?? ""), r2);
+  }
+  const sinVerificar = await cuenta("sinverificar", "Sin Verificar", { verificado: false });
+  let rol = await rolDe(sinVerificar.token);
+  prueba("correo y contraseña sin verificar -> 403", rol.s === 403 && /verificar/i.test(rol.error ?? ""), rol);
+  const msEstudiante = await cuentaMicrosoft(`ms.estudiante.${unico}@${DOMINIO}`, "Estudiante Microsoft");
+  rol = await rolDe(msEstudiante.token);
+  prueba("Microsoft institucional entra aunque Firebase no marque el correo verificado", rol.s === 200, rol);
+  prueba("Microsoft institucional fuera de la lista entra como estudiante", rol.roleId === 2, rol);
+  prueba("estudiante de Microsoft no accede a rutas de admin", (await http("GET", "/users", { token: msEstudiante.token })).s === 403);
+  rol = await rolDe(a.token);
+  prueba("correo y contraseña verificado fuera de la lista sigue como estudiante", rol.s === 200 && rol.roleId === 2, rol);
+  const correoLista = (process.env.ADMIN_EMAILS || "").split(",").map((x) => x.trim()).find((x) => x.endsWith(`@${DOMINIO}`));
+  if (correoLista) {
+    const msAdmin = await cuentaMicrosoft(correoLista.toUpperCase(), "Coordinación Microsoft");
+    rol = await rolDe(msAdmin.token);
+    prueba("correo de ADMIN_EMAILS entra como admin (sin distinguir mayúsculas)", rol.s === 200 && rol.roleId === 1, rol);
+    prueba("admin por lista accede a rutas de admin", (await http("GET", "/users", { token: msAdmin.token })).s === 200);
+  } else {
+    console.log("(sin ADMIN_EMAILS institucional: se omite la prueba de admin por lista)");
+  }
+
+  // ---------- J. Límite de peticiones (siempre al final)
+  titulo("J. Limite de peticiones");
   let limitado = false;
   for (let i = 0; i < RATE_LIMIT + 50 && !limitado; i += 25) {
     const lote = await Promise.all(Array.from({ length: 25 }, () => http("GET", "/health")));

@@ -230,3 +230,27 @@ Se revisaron los cambios del equipo posteriores a la integración: lista de estu
 - Nuevo comando `npm run test:api` (Newman), que guarda la evidencia sin contraseñas ni tokens.
 - Nueva carpeta `docs/` con la estructura de la documentación del proyecto, el documento de pruebas, sus evidencias y el análisis consolidado.
 - `DEV3.MD`, `SEGURIDAD.md` y `README.MD` actualizados.
+
+---
+
+## Actualización del 6 de diciembre de 2026: ingreso con Microsoft y roles por correo
+
+**Ingreso con Microsoft**
+
+- El backend acepta el ingreso con Microsoft aunque Firebase marque el correo como "no verificado". Firebase lo marca así con los correos institucionales, aunque Microsoft ya comprobó la identidad de la persona. Con correo y contraseña se sigue exigiendo el correo verificado.
+- Solo entran correos `@uniempresarial.edu.co`, con cualquiera de los dos métodos de ingreso.
+
+**Rol asignado por correo**
+
+- Nueva variable `ADMIN_EMAILS`: los correos de la lista entran como ADMIN y los demás como STUDENT.
+- Si un usuario existente se agrega a la lista, pasa a ADMIN en su siguiente ingreso.
+- La lista nunca quita el rol de administrador, para no deshacer lo asignado desde el panel. Un usuario inactivo no se asciende.
+
+**Pruebas**
+
+- 9 pruebas unitarias nuevas en `pruebas/sessionRole.test.ts`: 35 de 35 correctas en total.
+- Suite de seguridad con la nueva sección "Dominio institucional, Microsoft y roles": **230 de 230**.
+
+**Documentación**
+
+- `.env.example`, `README.MD`, `DOCKER_Y_CICD.md` y `SEGURIDAD.md` actualizados.

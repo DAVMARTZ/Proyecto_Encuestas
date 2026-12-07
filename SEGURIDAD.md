@@ -19,6 +19,8 @@ Autenticación, permisos, acceso a datos de otros usuarios, asignación masiva e
 
 Quedan **decisiones y configuraciones externas** que no se resuelven con código; están en la sección 7.
 
+**Actualización del 6 de diciembre de 2026: ingreso con Microsoft, dominio institucional y roles.** La suite tiene una sección nueva (I) que simula con el emulador el ingreso con Microsoft. Comprueba que solo entran correos `@uniempresarial.edu.co`, rechazando también `gmail.com`, `uniempresarial.edu.co.evil.com`, `sub.uniempresarial.edu.co` y `fakeuniempresarial.edu.co`. Comprueba además que una cuenta de correo y contraseña sin verificar no entra, que Microsoft entra aunque Firebase no marque su correo como verificado, y que los correos de `ADMIN_EMAILS` entran como administradores y los demás como estudiantes. Las cuentas de prueba ahora son institucionales y verificadas. Se ajustaron tres expectativas por cambios del equipo: el perfil extendido en la lista de estudiantes, el límite del cuerpo de 4 MB para el avatar (responde 413) y el bloqueo por dominio antes del enlace por UID (responde 403). Resultado: **230 de 230**, sobre una base y un emulador limpios y con la API recién iniciada, porque el límite de 30 envíos de respuestas por minuto se guarda en memoria.
+
 ---
 
 ## 2. Cómo se evaluó
@@ -165,14 +167,16 @@ npx firebase-tools emulators:start --only auth --project demo-encuestas
 3. En una terminal, desde este proyecto, levanta la API de prueba:
 
 ```powershell
-$env:PORT="3001"; $env:DB_NAME="encuestas_prueba"; $env:FIREBASE_PROJECT_ID="demo-encuestas"; $env:FIREBASE_AUTH_EMULATOR_HOST="127.0.0.1:9099"; $env:RATE_LIMIT_MAX="800"; npx tsx src/index.ts
+$env:PORT="3001"; $env:DB_NAME="encuestas_prueba"; $env:FIREBASE_PROJECT_ID="demo-encuestas"; $env:FIREBASE_AUTH_EMULATOR_HOST="127.0.0.1:9099"; $env:RATE_LIMIT_MAX="800"; $env:ADMIN_EMAILS="coordinacion.prueba@uniempresarial.edu.co"; npx tsx src/index.ts
 ```
 
 4. En otra terminal, ejecuta la suite:
 
 ```powershell
-$env:API_URL="http://127.0.0.1:3001/api"; $env:FIREBASE_PROJECT_ID="demo-encuestas"; $env:RATE_LIMIT_MAX="800"; $env:TEST_DB_NAME="encuestas_prueba"; $env:TEST_DB_PASSWORD="TU_CLAVE_DE_POSTGRES"; npm run test:security
+$env:API_URL="http://127.0.0.1:3001/api"; $env:FIREBASE_PROJECT_ID="demo-encuestas"; $env:RATE_LIMIT_MAX="800"; $env:TEST_DB_NAME="encuestas_prueba"; $env:TEST_DB_PASSWORD="TU_CLAVE_DE_POSTGRES"; $env:ADMIN_EMAILS="coordinacion.prueba@uniempresarial.edu.co"; npm run test:security
 ```
+
+Ejecuta la suite con la API recién iniciada: el límite de envíos de respuestas se guarda en memoria y una segunda ejecución seguida lo encuentra agotado.
 
 La suite se niega a ejecutarse si la API o el emulador no son locales, o si el nombre de la base no contiene `prueba` o `test`.
 
