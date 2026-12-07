@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2F5496"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="760" fill="#ffffff"/>
+  <text x="600" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#1F3864">Módulos del front (Angular 22)</text>
+  <text x="600" y="58" text-anchor="middle" font-size="13" fill="#595959">Componentes standalone con signals, cargados por ruta; las guardas deciden quién entra a cada zona</text>
+
+  <!-- Enrutador -->
+  <rect x="40" y="80" width="1120" height="46" rx="10" fill="#1F3864"/>
+  <text x="600" y="109" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">app.routes.ts · rutas con carga diferida (loadComponent) · ruta desconocida → login</text>
+
+  <!-- Columnas de funcionalidades -->
+  <g font-size="13" fill="#262626">
+    <!-- auth -->
+    <rect x="40" y="160" width="350" height="290" rx="10" fill="#ffffff" stroke="#2F5496" stroke-width="2"/>
+    <rect x="40" y="160" width="350" height="54" rx="10" fill="#D9E2F3"/>
+    <rect x="40" y="200" width="350" height="14" fill="#D9E2F3"/>
+    <text x="56" y="184" font-size="15" font-weight="700" fill="#1F3864">features/auth</text>
+    <text x="56" y="204" font-size="12" fill="#404040">rutas públicas</text>
+    <text x="56" y="242">• /login · correo o Microsoft</text>
+    <text x="56" y="266">• /register · crea la cuenta institucional</text>
+    <text x="56" y="290">• /forgot-password · recuperar contraseña</text>
+    <text x="56" y="314">• /session-closed · aviso de cierre</text>
+
+    <!-- admin -->
+    <rect x="425" y="160" width="350" height="290" rx="10" fill="#ffffff" stroke="#2F5496" stroke-width="2"/>
+    <rect x="425" y="160" width="350" height="54" rx="10" fill="#D9E2F3"/>
+    <rect x="425" y="200" width="350" height="14" fill="#D9E2F3"/>
+    <text x="441" y="184" font-size="15" font-weight="700" fill="#1F3864">features/admin · /admin</text>
+    <text x="441" y="204" font-size="12" fill="#404040">authGuard + adminGuard</text>
+    <text x="441" y="242">• dashboard · analítica y resumen IA</text>
+    <text x="441" y="266">• student-dashboard · por estudiante</text>
+    <text x="441" y="290">• surveys · lista y filtros</text>
+    <text x="441" y="314">• surveys/create · surveys/:id/edit</text>
+    <text x="441" y="338">• surveys/:id · detalle y QR</text>
+    <text x="441" y="362">• surveys/:id/results</text>
+    <text x="441" y="386">• surveys/:id/results/:studentId</text>
+    <text x="441" y="410">• profile · profile/edit</text>
+
+    <!-- user -->
+    <rect x="810" y="160" width="350" height="290" rx="10" fill="#ffffff" stroke="#2F5496" stroke-width="2"/>
+    <rect x="810" y="160" width="350" height="54" rx="10" fill="#D9E2F3"/>
+    <rect x="810" y="200" width="350" height="14" fill="#D9E2F3"/>
+    <text x="826" y="184" font-size="15" font-weight="700" fill="#1F3864">features/user · /user</text>
+    <text x="826" y="204" font-size="12" fill="#404040">authGuard (estudiantes)</text>
+    <text x="826" y="242">• available-surveys · encuestas abiertas</text>
+    <text x="826" y="266">• scan-qr · cámara + jsQR</text>
+    <text x="826" y="290">• responder-encuesta/:id</text>
+    <text x="826" y="314">• responder-encuesta/:id/completada</text>
+    <text x="826" y="338">• responses · mis respuestas</text>
+    <text x="826" y="362">• profile · profile/edit</text>
+  </g>
+
+  <!-- Flechas del enrutador -->
+  <g stroke="#2F5496" stroke-width="2" fill="none" marker-end="url(#f)">
+    <path d="M215,126 L215,155"/>
+    <path d="M600,126 L600,155"/>
+    <path d="M985,126 L985,155"/>
+    <path d="M215,452 L215,505"/>
+    <path d="M600,452 L600,505"/>
+    <path d="M985,452 L985,505"/>
+  </g>
+  <text x="612" y="484" font-size="12.5" fill="#2F5496">usan</text>
+
+  <!-- core -->
+  <rect x="40" y="510" width="650" height="190" rx="10" fill="#EEF3FA" stroke="#2F5496" stroke-width="2"/>
+  <text x="56" y="536" font-size="15" font-weight="700" fill="#1F3864">core</text>
+  <g font-size="13" fill="#262626">
+    <text x="56" y="564" font-weight="700" fill="#2F5496">core/auth</text>
+    <text x="56" y="588">• AuthService · sesión, rol, Firebase</text>
+    <text x="56" y="612">• authGuard · adminGuard</text>
+    <text x="56" y="636">• authInterceptor · token Bearer</text>
+    <text x="56" y="660">• institutional-email.validator</text>
+    <text x="370" y="564" font-weight="700" fill="#2F5496">core/services y core/config</text>
+    <text x="370" y="588">• EncuestasService · API REST</text>
+    <text x="370" y="612">• ChatService · ChatHistoryService</text>
+    <text x="370" y="636">• QrService · genera el QR</text>
+    <text x="370" y="660">• environment · URL del API y Firebase</text>
+  </g>
+
+  <!-- shared -->
+  <rect x="725" y="510" width="435" height="190" rx="10" fill="#EEF3FA" stroke="#2F5496" stroke-width="2"/>
+  <text x="741" y="536" font-size="15" font-weight="700" fill="#1F3864">shared</text>
+  <g font-size="13" fill="#262626">
+    <text x="741" y="564">• layout/app-layout · menú lateral y barra</text>
+    <text x="741" y="588">• chat-widget · asistente con IA</text>
+    <text x="741" y="612">• ui · ue-loader · ue-date-picker</text>
+    <text x="741" y="636">• models · tipos de encuesta, usuario…</text>
+    <text x="741" y="660">• utils · funciones de apoyo</text>
+  </g>
+
+  <text x="600" y="736" text-anchor="middle" font-size="12.5" fill="#595959">core/auth habla con Firebase Authentication; core/services llama al backend en /api con el token que agrega authInterceptor.</text>
+</svg>

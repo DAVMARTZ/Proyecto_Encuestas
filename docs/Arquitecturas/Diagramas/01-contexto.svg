@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 560" width="1000" height="560" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2F5496"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="560" fill="#ffffff"/>
+  <text x="500" y="36" text-anchor="middle" font-size="22" font-weight="700" fill="#1F3864">Diagrama de contexto</text>
+  <text x="500" y="60" text-anchor="middle" font-size="13" fill="#595959">Quién usa el sistema y con qué servicios externos se comunica</text>
+
+  <!-- Actores -->
+  <g fill="#1F3864">
+    <circle cx="100" cy="150" r="18"/>
+    <rect x="80" y="172" width="40" height="46" rx="12"/>
+    <circle cx="100" cy="370" r="18"/>
+    <rect x="80" y="392" width="40" height="46" rx="12"/>
+  </g>
+  <text x="100" y="242" text-anchor="middle" font-size="15" font-weight="700" fill="#1F3864">Estudiante</text>
+  <text x="100" y="260" text-anchor="middle" font-size="12" fill="#595959">navegador o app Android</text>
+  <text x="100" y="462" text-anchor="middle" font-size="15" font-weight="700" fill="#1F3864">Administrador</text>
+  <text x="100" y="480" text-anchor="middle" font-size="12" fill="#595959">navegador</text>
+
+  <!-- Sistema -->
+  <rect x="360" y="200" width="280" height="150" rx="14" fill="#1F3864"/>
+  <text x="500" y="262" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">Portal de Encuestas</text>
+  <text x="500" y="286" text-anchor="middle" font-size="19" font-weight="700" fill="#ffffff">Uniempresarial</text>
+  <text x="500" y="314" text-anchor="middle" font-size="12" fill="#D9E2F3">Front Angular · API Node.js · PostgreSQL</text>
+
+  <!-- Externos -->
+  <g font-size="15" text-anchor="middle">
+    <rect x="730" y="90" width="230" height="90" rx="12" fill="#D9E2F3" stroke="#2F5496" stroke-width="2"/>
+    <text x="845" y="128" font-weight="700" fill="#1F3864">Firebase Authentication</text>
+    <text x="845" y="152" font-size="12.5" fill="#404040">+ Microsoft Entra ID (universidad)</text>
+
+    <rect x="730" y="240" width="230" height="80" rx="12" fill="#D9E2F3" stroke="#2F5496" stroke-width="2"/>
+    <text x="845" y="274" font-weight="700" fill="#1F3864">Gemini (Google)</text>
+    <text x="845" y="298" font-size="12.5" fill="#404040">modelo de lenguaje, opcional</text>
+
+    <rect x="730" y="380" width="230" height="80" rx="12" fill="#D9E2F3" stroke="#2F5496" stroke-width="2"/>
+    <text x="845" y="414" font-weight="700" fill="#1F3864">Cloud Firestore</text>
+    <text x="845" y="438" font-size="12.5" fill="#404040">réplica de la foto de perfil</text>
+  </g>
+
+  <!-- Flechas actores -->
+  <g stroke="#2F5496" stroke-width="2" fill="none" marker-end="url(#f)">
+    <path d="M135,195 L355,250"/>
+    <path d="M135,415 L355,305"/>
+    <path d="M642,240 L726,150"/>
+    <path d="M642,280 L726,280"/>
+    <path d="M642,320 L726,410"/>
+  </g>
+  <g font-size="12.5" fill="#262626">
+    <text x="165" y="130">responde encuestas,</text>
+    <text x="165" y="146">escanea QR, consulta</text>
+    <text x="165" y="162">sus respuestas y usa el chat</text>
+    <text x="190" y="428">crea y publica encuestas,</text>
+    <text x="190" y="444">ve resultados, analítica</text>
+    <text x="190" y="460">y resumen con IA</text>
+    <text x="604" y="176" text-anchor="end">inicio de sesión y</text>
+    <text x="604" y="192" text-anchor="end">validación de tokens</text>
+    <text x="684" y="300" text-anchor="middle" font-size="11.5">chat y</text><text x="684" y="314" text-anchor="middle" font-size="11.5">resumen</text>
+    <text x="604" y="386" text-anchor="end">guarda y lee la foto</text>
+  </g>
+  <text x="500" y="535" text-anchor="middle" font-size="12" fill="#7F7F7F">Solo ingresan cuentas @uniempresarial.edu.co</text>
+</svg>

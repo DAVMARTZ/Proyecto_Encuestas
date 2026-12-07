@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" width="1200" height="780" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2F5496"/>
+    </marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#C55A11"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="780" fill="#ffffff"/>
+  <text x="600" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#1F3864">Arquitectura del backend (hexagonal)</text>
+  <text x="600" y="58" text-anchor="middle" font-size="13" fill="#595959">Las dependencias apuntan hacia adentro: el dominio no conoce Express, TypeORM, Firebase ni Gemini</text>
+
+  <!-- Capas -->
+  <rect x="140" y="85" width="920" height="620" rx="22" fill="#EEF3FA" stroke="#8EAADB" stroke-width="2"/>
+  <text x="600" y="112" text-anchor="middle" font-size="15" font-weight="700" fill="#2F5496">INFRAESTRUCTURA</text>
+  <rect x="345" y="135" width="510" height="520" rx="20" fill="#D9E2F3" stroke="#2F5496" stroke-width="2"/>
+  <text x="600" y="162" text-anchor="middle" font-size="15" font-weight="700" fill="#1F3864">APLICACIÓN (casos de uso y reglas de negocio)</text>
+  <rect x="405" y="300" width="390" height="200" rx="18" fill="#1F3864"/>
+  <text x="600" y="330" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">DOMINIO</text>
+
+  <!-- Dominio -->
+  <g font-size="12.5" fill="#ffffff" text-anchor="middle">
+    <text x="600" y="360" font-weight="700" fill="#D9E2F3">Modelos</text>
+    <text x="600" y="380">User · Role · Survey · Question</text>
+    <text x="600" y="398">ResponseOption · SurveyResponse</text>
+    <text x="600" y="428" font-weight="700" fill="#D9E2F3">Puertos (interfaces)</text>
+    <text x="600" y="448">UserPort · RolePort · SurveyPort · QuestionPort</text>
+    <text x="600" y="466">ResponseOptionPort · SurveyResponsePort</text>
+    <text x="600" y="484">LlmPort · ChatQuotaPort</text>
+  </g>
+
+  <!-- Aplicación -->
+  <g font-size="13" fill="#262626" text-anchor="middle">
+    <text x="600" y="200">UserApplication · RoleApplication</text>
+    <text x="600" y="222">SurveyApplication · QuestionApplication</text>
+    <text x="600" y="244">ResponseOptionApplication</text>
+    <text x="600" y="266">SurveyResponseApplication</text>
+    <text x="600" y="540" font-weight="700" fill="#1F3864">chat/</text>
+    <text x="600" y="562">HelpChatApplication · SummaryApplication</text>
+    <text x="600" y="584">chatPrivacy (quita datos personales)</text>
+    <text x="600" y="620" font-size="12" fill="#404040">Borrador, publicación, una respuesta por estudiante,</text>
+    <text x="600" y="637" font-size="12" fill="#404040">baja lógica, roles por ADMIN_EMAILS</text>
+  </g>
+
+  <!-- Entrada (izquierda) -->
+  <text x="242" y="150" text-anchor="middle" font-size="13" font-weight="700" fill="#2F5496">Adaptadores de entrada</text>
+  <g font-size="12.5" fill="#262626">
+    <rect x="160" y="170" width="170" height="92" rx="8" fill="#ffffff" stroke="#8EAADB"/>
+    <text x="172" y="190" font-weight="700" fill="#1F3864">web/</text>
+    <text x="172" y="208">app.ts · securityMiddleware</text>
+    <text x="172" y="226">authMiddleware</text>
+    <text x="172" y="244">roleMiddleware</text>
+    <rect x="160" y="276" width="170" height="54" rx="8" fill="#ffffff" stroke="#8EAADB"/>
+    <text x="172" y="296" font-weight="700" fill="#1F3864">routes/</text>
+    <text x="172" y="314">una por recurso</text>
+    <rect x="160" y="344" width="170" height="54" rx="8" fill="#ffffff" stroke="#8EAADB"/>
+    <text x="172" y="364" font-weight="700" fill="#1F3864">controller/</text>
+    <text x="172" y="382">entrada y salida HTTP</text>
+    <rect x="160" y="412" width="170" height="72" rx="8" fill="#ffffff" stroke="#8EAADB"/>
+    <text x="172" y="432" font-weight="700" fill="#1F3864">util/</text>
+    <text x="172" y="450">validadores Joi</text>
+    <text x="172" y="468">sendError, imágenes</text>
+    <rect x="160" y="498" width="170" height="72" rx="8" fill="#ffffff" stroke="#8EAADB"/>
+    <text x="172" y="518" font-weight="700" fill="#1F3864">bootstrap/ y config/</text>
+    <text x="172" y="536">servidor, variables,</text>
+    <text x="172" y="554">firebase-admin</text>
+  </g>
+
+  <!-- Salida (derecha) -->
+  <text x="958" y="150" text-anchor="middle" font-size="13" font-weight="700" fill="#2F5496">Adaptadores de salida</text>
+  <g font-size="12.5" fill="#262626">
+    <rect x="870" y="170" width="175" height="164" rx="8" fill="#ffffff" stroke="#8EAADB"/>
+    <text x="882" y="190" font-weight="700" fill="#1F3864">adapter/ (TypeORM)</text>
+    <text x="882" y="210">UserAdapter · RoleAdapter</text>
+    <text x="882" y="228">SurveyAdapter</text>
+    <text x="882" y="246">QuestionAdapter</text>
+    <text x="882" y="264">ResponseOptionAdapter</text>
+    <text x="882" y="282">SurveyResponseAdapter</text>
+    <text x="882" y="300">ChatQuotaAdapter</text>
+    <text x="882" y="318" fill="#595959">+ entities/</text>
+    <rect x="870" y="420" width="175" height="54" rx="8" fill="#ffffff" stroke="#8EAADB"/>
+    <text x="882" y="440" font-weight="700" fill="#1F3864">adapter/GeminiAdapter</text>
+    <text x="882" y="458">implementa LlmPort</text>
+  </g>
+
+  <!-- Externos -->
+  <g text-anchor="middle">
+    <rect x="12" y="330" width="112" height="70" rx="10" fill="#ffffff" stroke="#2F5496" stroke-width="2"/>
+    <text x="68" y="360" font-size="13.5" font-weight="700" fill="#1F3864">Cliente</text>
+    <text x="68" y="380" font-size="12" fill="#404040">front o Postman</text>
+    <rect x="1076" y="215" width="112" height="70" rx="10" fill="#ffffff" stroke="#2F5496" stroke-width="2"/>
+    <text x="1132" y="248" font-size="13.5" font-weight="700" fill="#1F3864">PostgreSQL</text>
+    <text x="1132" y="268" font-size="12" fill="#404040">16</text>
+    <rect x="1076" y="412" width="112" height="70" rx="10" fill="#ffffff" stroke="#2F5496" stroke-width="2"/>
+    <text x="1132" y="444" font-size="13.5" font-weight="700" fill="#1F3864">Gemini</text>
+    <text x="1132" y="464" font-size="12" fill="#404040">API de IA</text>
+  </g>
+
+  <!-- Flechas de petición -->
+  <g stroke="#2F5496" stroke-width="2" fill="none" marker-end="url(#f)">
+    <path d="M124,365 L155,365"/>
+    <path d="M332,370 L398,290"/>
+    <path d="M1047,250 L1071,250"/>
+    <path d="M1047,447 L1071,447"/>
+  </g>
+  <!-- Flechas de dependencia -->
+  <g stroke="#C55A11" stroke-width="2" fill="none" stroke-dasharray="6,4" marker-end="url(#b)">
+    <path d="M868,260 L800,350"/>
+    <path d="M868,447 L800,440"/>
+  </g>
+  <g font-size="12" fill="#C55A11">
+    <text x="872" y="374" font-size="11.5">implementan</text>
+    <text x="872" y="389" font-size="11.5">los puertos</text>
+  </g>
+  <text x="362" y="372" font-size="12" fill="#2F5496">llama a</text>
+
+  <!-- Leyenda -->
+  <g font-size="12.5" fill="#262626">
+    <line x1="300" y1="738" x2="345" y2="738" stroke="#2F5496" stroke-width="2" marker-end="url(#f)"/>
+    <text x="355" y="742">recorrido de la petición</text>
+    <line x1="560" y1="738" x2="605" y2="738" stroke="#C55A11" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#b)"/>
+    <text x="615" y="742">dependencia de código (hacia el dominio)</text>
+  </g>
+</svg>

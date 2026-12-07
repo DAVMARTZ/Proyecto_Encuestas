@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 979" width="1200" height="979" font-family="Segoe UI, Arial, sans-serif">
+<defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2F5496"/></marker></defs>
+<rect width="1200" height="979" fill="#ffffff"/>
+<text x="600" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#1F3864">Secuencia: inicio de sesión con Microsoft y asignación de rol</text>
+<text x="600" y="58" text-anchor="middle" font-size="13" fill="#595959">Solo entran cuentas @uniempresarial.edu.co; el rol lo decide el backend</text>
+<line x1="110" y1="136" x2="110" y2="909" stroke="#8EAADB" stroke-width="1.5" stroke-dasharray="5,5"/>
+<rect x="28" y="80" width="164" height="56" rx="10" fill="#D9E2F3" stroke="#2F5496" stroke-width="2"/>
+<text x="110" y="105" text-anchor="middle" font-size="14" font-weight="700" fill="#1F3864">Usuario</text>
+<text x="110" y="124" text-anchor="middle" font-size="11.5" fill="#404040">estudiante o admin</text>
+<line x1="306" y1="136" x2="306" y2="909" stroke="#8EAADB" stroke-width="1.5" stroke-dasharray="5,5"/>
+<rect x="224" y="80" width="164" height="56" rx="10" fill="#1F3864" stroke="#2F5496" stroke-width="2"/>
+<text x="306" y="105" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">Front Angular</text>
+<text x="306" y="124" text-anchor="middle" font-size="11.5" fill="#D9E2F3">AuthService</text>
+<line x1="502" y1="136" x2="502" y2="909" stroke="#8EAADB" stroke-width="1.5" stroke-dasharray="5,5"/>
+<rect x="420" y="80" width="164" height="56" rx="10" fill="#D9E2F3" stroke="#2F5496" stroke-width="2"/>
+<text x="502" y="105" text-anchor="middle" font-size="14" font-weight="700" fill="#1F3864">Firebase Auth</text>
+<text x="502" y="124" text-anchor="middle" font-size="11.5" fill="#404040">Google</text>
+<line x1="698" y1="136" x2="698" y2="909" stroke="#8EAADB" stroke-width="1.5" stroke-dasharray="5,5"/>
+<rect x="616" y="80" width="164" height="56" rx="10" fill="#D9E2F3" stroke="#2F5496" stroke-width="2"/>
+<text x="698" y="105" text-anchor="middle" font-size="14" font-weight="700" fill="#1F3864">Microsoft Entra ID</text>
+<text x="698" y="124" text-anchor="middle" font-size="11.5" fill="#404040">tenant universidad</text>
+<line x1="894" y1="136" x2="894" y2="909" stroke="#8EAADB" stroke-width="1.5" stroke-dasharray="5,5"/>
+<rect x="812" y="80" width="164" height="56" rx="10" fill="#1F3864" stroke="#2F5496" stroke-width="2"/>
+<text x="894" y="105" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">Backend API</text>
+<text x="894" y="124" text-anchor="middle" font-size="11.5" fill="#D9E2F3">authMiddleware</text>
+<line x1="1090" y1="136" x2="1090" y2="909" stroke="#8EAADB" stroke-width="1.5" stroke-dasharray="5,5"/>
+<rect x="1008" y="80" width="164" height="56" rx="10" fill="#1F3864" stroke="#2F5496" stroke-width="2"/>
+<text x="1090" y="105" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">PostgreSQL</text>
+<text x="1090" y="124" text-anchor="middle" font-size="11.5" fill="#D9E2F3">tabla users</text>
+<text x="120" y="176" text-anchor="start" font-size="12.5" fill="#262626" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">1. clic en «Ingresar con Microsoft»</text>
+<path d="M110,186 L303,186" stroke="#2F5496" stroke-width="1.8" fill="none" marker-end="url(#f)"/>
+<text x="316" y="220" text-anchor="start" font-size="12.5" fill="#262626" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">2. signInWithPopup (tenant de la universidad)</text>
+<path d="M306,230 L499,230" stroke="#2F5496" stroke-width="1.8" fill="none" marker-end="url(#f)"/>
+<text x="512" y="264" text-anchor="start" font-size="12.5" fill="#262626" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">3. pide la cuenta institucional</text>
+<path d="M502,274 L695,274" stroke="#2F5496" stroke-width="1.8" fill="none" marker-end="url(#f)"/>
+<text x="688" y="308" text-anchor="end" font-size="12.5" fill="#262626" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">4. identidad validada</text>
+<path d="M698,318 L505,318" stroke="#2F5496" stroke-width="1.8" fill="none" stroke-dasharray="6,4" marker-end="url(#f)"/>
+<text x="492" y="352" text-anchor="end" font-size="12.5" fill="#262626" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">5. usuario + ID token (JWT)</text>
+<path d="M502,362 L309,362" stroke="#2F5496" stroke-width="1.8" fill="none" stroke-dasharray="6,4" marker-end="url(#f)"/>
+<rect x="146" y="390" width="321" height="48" rx="6" fill="#FFF4E5" stroke="#C55A11" stroke-width="1.2"/>
+<text x="306" y="409" text-anchor="middle" font-size="12" fill="#7A3A0B">¿El correo termina en @uniempresarial.edu.co?</text>
+<text x="306" y="426" text-anchor="middle" font-size="12" fill="#7A3A0B">Si no, cierra la sesión y muestra el error</text>
+<text x="316" y="466" text-anchor="start" font-size="12.5" fill="#262626" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">6. GET /api/users/me · Authorization: Bearer &lt;token&gt;</text>
+<path d="M306,476 L891,476" stroke="#2F5496" stroke-width="1.8" fill="none" marker-end="url(#f)"/>
+<text x="884" y="510" text-anchor="end" font-size="12.5" fill="#262626" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">7. verifyIdToken (firebase-admin)</text>
+<path d="M894,520 L505,520" stroke="#2F5496" stroke-width="1.8" fill="none" marker-end="url(#f)"/>
+<text x="512" y="554" text-anchor="start" font-size="12.5" fill="#262626" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">8. token válido: correo y proveedor</text>
+<path d="M502,564 L891,564" stroke="#2F5496" stroke-width="1.8" fill="none" stroke-dasharray="6,4" marker-end="url(#f)"/>
+<rect x="684" y="592" width="420" height="65" rx="6" fill="#FFF4E5" stroke="#C55A11" stroke-width="1.2"/>
+<text x="894" y="611" text-anchor="middle" font-size="12" fill="#7A3A0B">Valida dominio institucional y correo confiable</text>
+<text x="894" y="628" text-anchor="middle" font-size="12" fill="#7A3A0B">(verificado o proveedor microsoft.com)</text>
+<text x="894" y="645" text-anchor="middle" font-size="12" fill="#7A3A0B">Rol: ADMIN si el correo está en ADMIN_EMAILS; si no, STUDENT</text>
+<text x="904" y="685" text-anchor="start" font-size="12.5" fill="#262626" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">9. busca el usuario o lo crea con su rol</text>
+<path d="M894,695 L1087,695" stroke="#2F5496" stroke-width="1.8" fill="none" marker-end="url(#f)"/>
+<text x="1080" y="729" text-anchor="end" font-size="12.5" fill="#262626" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">10. usuario activo con rol</text>
+<path d="M1090,739 L897,739" stroke="#2F5496" stroke-width="1.8" fill="none" stroke-dasharray="6,4" marker-end="url(#f)"/>
+<text x="884" y="773" text-anchor="end" font-size="12.5" fill="#262626" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">11. 200 perfil y rol</text>
+<text x="884" y="789" text-anchor="end" font-size="12.5" fill="#262626" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">(403 si no es institucional o está inactivo)</text>
+<path d="M894,799 L309,799" stroke="#2F5496" stroke-width="1.8" fill="none" stroke-dasharray="6,4" marker-end="url(#f)"/>
+<text x="296" y="833" text-anchor="end" font-size="12.5" fill="#262626" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">12. admin → /admin/dashboard</text>
+<text x="296" y="849" text-anchor="end" font-size="12.5" fill="#262626" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">estudiante → /user/available-surveys</text>
+<text x="296" y="865" text-anchor="end" font-size="12.5" fill="#262626" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">(o la pantalla de returnUrl, p. ej. un QR)</text>
+<path d="M306,875 L113,875" stroke="#2F5496" stroke-width="1.8" fill="none" stroke-dasharray="6,4" marker-end="url(#f)"/>
+<text x="600" y="939" text-anchor="middle" font-size="12.5" fill="#595959">Con correo y contraseña, el paso 2 es signInWithEmailAndPassword, no interviene Microsoft y el backend exige el correo verificado.</text>
+<text x="600" y="957" text-anchor="middle" font-size="12.5" fill="#595959">El token viaja en cada petición siguiente gracias a authInterceptor.</text>
+</svg>

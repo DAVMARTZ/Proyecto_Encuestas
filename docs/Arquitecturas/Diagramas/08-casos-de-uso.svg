@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1060" width="1400" height="1060" font-family="Segoe UI, Arial, sans-serif">
+<defs>
+  <marker id="abierta" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#C55A11" stroke-width="1.6"/></marker>
+</defs>
+<rect width="1400" height="1060" fill="#ffffff"/>
+<text x="700" y="34" text-anchor="middle" font-size="22" font-weight="700" fill="#1F3864">Diagrama de casos de uso</text>
+<text x="700" y="58" text-anchor="middle" font-size="13" fill="#595959">Qué puede hacer cada actor en el portal; cada caso indica la historia de usuario (HU) que lo detalla</text>
+<rect x="240" y="80" width="920" height="880" rx="14" fill="#F7F9FC" stroke="#2F5496" stroke-width="2"/>
+<text x="258" y="106" font-size="14" font-weight="700" fill="#1F3864">Portal de Encuestas Uniempresarial</text>
+<text x="430" y="132" text-anchor="middle" font-size="12" font-weight="700" fill="#2F5496">SOLO ESTUDIANTE</text>
+<text x="560" y="478" text-anchor="middle" font-size="12" font-weight="700" fill="#2F5496">COMUNES A TODO USUARIO</text>
+<text x="1000" y="102" text-anchor="middle" font-size="12" font-weight="700" fill="#2F5496">SOLO ADMINISTRADOR</text>
+<g stroke="#1F3864" stroke-width="2.4" fill="none" stroke-linecap="round">
+  <circle cx="110" cy="210" r="14" fill="#D9E2F3"/>
+  <path d="M110,224 L110,262 M88,238 L132,238 M110,262 L93,290 M110,262 L127,290"/>
+</g>
+<text x="110" y="310" text-anchor="middle" font-size="15" font-weight="700" fill="#1F3864" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round">Estudiante</text>
+<text x="110" y="326" text-anchor="middle" font-size="11.5" fill="#595959" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">rol STUDENT</text>
+<g stroke="#1F3864" stroke-width="2.4" fill="none" stroke-linecap="round">
+  <circle cx="110" cy="660" r="14" fill="#D9E2F3"/>
+  <path d="M110,674 L110,712 M88,688 L132,688 M110,712 L93,740 M110,712 L127,740"/>
+</g>
+<text x="110" y="760" text-anchor="middle" font-size="15" font-weight="700" fill="#1F3864" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round">Usuario</text>
+<text x="110" y="776" text-anchor="middle" font-size="11.5" fill="#595959" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">(actor general)</text>
+<g stroke="#1F3864" stroke-width="2.4" fill="none" stroke-linecap="round">
+  <circle cx="1300" cy="430" r="14" fill="#D9E2F3"/>
+  <path d="M1300,444 L1300,482 M1278,458 L1322,458 M1300,482 L1283,510 M1300,482 L1317,510"/>
+</g>
+<text x="1300" y="530" text-anchor="middle" font-size="15" font-weight="700" fill="#1F3864" paint-order="stroke" stroke="#ffffff" stroke-width="6" stroke-linejoin="round">Administrador</text>
+<text x="1300" y="546" text-anchor="middle" font-size="11.5" fill="#595959" paint-order="stroke" stroke="#ffffff" stroke-width="5" stroke-linejoin="round">rol ADMIN</text>
+<path d="M134,250 L280,170" stroke="#2F5496" stroke-width="1.5" fill="none"/>
+<path d="M134,250 L280,245" stroke="#2F5496" stroke-width="1.5" fill="none"/>
+<path d="M134,250 L280,320" stroke="#2F5496" stroke-width="1.5" fill="none"/>
+<path d="M134,250 L280,395" stroke="#2F5496" stroke-width="1.5" fill="none"/>
+<path d="M134,700 L390,520" stroke="#2F5496" stroke-width="1.5" fill="none"/>
+<path d="M134,700 L390,595" stroke="#2F5496" stroke-width="1.5" fill="none"/>
+<path d="M134,700 L390,745" stroke="#2F5496" stroke-width="1.5" fill="none"/>
+<path d="M134,700 L390,820" stroke="#2F5496" stroke-width="1.5" fill="none"/>
+<path d="M134,700 L390,895" stroke="#2F5496" stroke-width="1.5" fill="none"/>
+<path d="M1276,470 L1148,140" stroke="#2F5496" stroke-width="1.5" fill="none"/>
+<path d="M1276,470 L1148,218" stroke="#2F5496" stroke-width="1.5" fill="none"/>
+<path d="M1276,470 L1148,296" stroke="#2F5496" stroke-width="1.5" fill="none"/>
+<path d="M1276,470 L1148,374" stroke="#2F5496" stroke-width="1.5" fill="none"/>
+<path d="M1276,470 L1148,452" stroke="#2F5496" stroke-width="1.5" fill="none"/>
+<path d="M1276,470 L1148,530" stroke="#2F5496" stroke-width="1.5" fill="none"/>
+<path d="M1276,470 L1148,608" stroke="#2F5496" stroke-width="1.5" fill="none"/>
+<path d="M1276,470 L1148,686" stroke="#2F5496" stroke-width="1.5" fill="none"/>
+<path d="M1276,470 L1148,764" stroke="#2F5496" stroke-width="1.5" fill="none"/>
+<path d="M1276,470 L1148,842" stroke="#2F5496" stroke-width="1.5" fill="none"/>
+<ellipse cx="430" cy="170" rx="150" ry="26" fill="#ffffff" stroke="#2F5496" stroke-width="1.8"/>
+<text x="430" y="167" text-anchor="middle" font-size="13" fill="#262626">Ver encuestas disponibles</text>
+<text x="430" y="184" text-anchor="middle" font-size="11" fill="#7F7F7F">HU-16</text>
+<ellipse cx="430" cy="245" rx="150" ry="26" fill="#ffffff" stroke="#2F5496" stroke-width="1.8"/>
+<text x="430" y="242" text-anchor="middle" font-size="13" fill="#262626">Escanear el código QR</text>
+<text x="430" y="259" text-anchor="middle" font-size="11" fill="#7F7F7F">HU-17</text>
+<ellipse cx="430" cy="320" rx="150" ry="26" fill="#ffffff" stroke="#2F5496" stroke-width="1.8"/>
+<text x="430" y="317" text-anchor="middle" font-size="13" fill="#262626">Responder una encuesta</text>
+<text x="430" y="334" text-anchor="middle" font-size="11" fill="#7F7F7F">HU-18</text>
+<ellipse cx="430" cy="395" rx="150" ry="26" fill="#ffffff" stroke="#2F5496" stroke-width="1.8"/>
+<text x="430" y="392" text-anchor="middle" font-size="13" fill="#262626">Consultar mis respuestas</text>
+<text x="430" y="409" text-anchor="middle" font-size="11" fill="#7F7F7F">HU-19</text>
+<ellipse cx="560" cy="520" rx="170" ry="26" fill="#ffffff" stroke="#2F5496" stroke-width="1.8"/>
+<text x="560" y="517" text-anchor="middle" font-size="13" fill="#262626">Registrarse con correo institucional</text>
+<text x="560" y="534" text-anchor="middle" font-size="11" fill="#7F7F7F">HU-01</text>
+<ellipse cx="560" cy="595" rx="170" ry="26" fill="#ffffff" stroke="#2F5496" stroke-width="1.8"/>
+<text x="560" y="592" text-anchor="middle" font-size="13" fill="#262626">Iniciar sesión (correo o Microsoft)</text>
+<text x="560" y="609" text-anchor="middle" font-size="11" fill="#7F7F7F">HU-02 · HU-03</text>
+<ellipse cx="560" cy="670" rx="140" ry="26" fill="#ffffff" stroke="#2F5496" stroke-width="1.8"/>
+<text x="560" y="667" text-anchor="middle" font-size="13" fill="#262626">Asignar el rol según el correo</text>
+<text x="560" y="684" text-anchor="middle" font-size="11" fill="#7F7F7F">HU-04 · ADMIN_EMAILS</text>
+<ellipse cx="560" cy="745" rx="170" ry="26" fill="#ffffff" stroke="#2F5496" stroke-width="1.8"/>
+<text x="560" y="742" text-anchor="middle" font-size="13" fill="#262626">Recuperar contraseña y cerrar sesión</text>
+<text x="560" y="759" text-anchor="middle" font-size="11" fill="#7F7F7F">HU-05</text>
+<ellipse cx="560" cy="820" rx="170" ry="26" fill="#ffffff" stroke="#2F5496" stroke-width="1.8"/>
+<text x="560" y="817" text-anchor="middle" font-size="13" fill="#262626">Consultar y editar el perfil y la foto</text>
+<text x="560" y="834" text-anchor="middle" font-size="11" fill="#7F7F7F">HU-06 · HU-07</text>
+<ellipse cx="560" cy="895" rx="170" ry="26" fill="#ffffff" stroke="#2F5496" stroke-width="1.8"/>
+<text x="560" y="892" text-anchor="middle" font-size="13" fill="#262626">Consultar el chatbot de ayuda</text>
+<text x="560" y="909" text-anchor="middle" font-size="11" fill="#7F7F7F">HU-24 · HU-26</text>
+<ellipse cx="1000" cy="140" rx="148" ry="26" fill="#ffffff" stroke="#2F5496" stroke-width="1.8"/>
+<text x="1000" y="137" text-anchor="middle" font-size="13" fill="#262626">Crear y editar encuestas en borrador</text>
+<text x="1000" y="154" text-anchor="middle" font-size="11" fill="#7F7F7F">HU-10 · HU-11</text>
+<ellipse cx="1000" cy="218" rx="148" ry="26" fill="#ffffff" stroke="#2F5496" stroke-width="1.8"/>
+<text x="1000" y="215" text-anchor="middle" font-size="13" fill="#262626">Publicar o volver a borrador</text>
+<text x="1000" y="232" text-anchor="middle" font-size="11" fill="#7F7F7F">HU-12</text>
+<ellipse cx="1000" cy="296" rx="148" ry="26" fill="#ffffff" stroke="#2F5496" stroke-width="1.8"/>
+<text x="1000" y="293" text-anchor="middle" font-size="13" fill="#262626">Inactivar y reactivar encuestas</text>
+<text x="1000" y="310" text-anchor="middle" font-size="11" fill="#7F7F7F">HU-13</text>
+<ellipse cx="1000" cy="374" rx="148" ry="26" fill="#ffffff" stroke="#2F5496" stroke-width="1.8"/>
+<text x="1000" y="371" text-anchor="middle" font-size="13" fill="#262626">Generar y descargar el QR</text>
+<text x="1000" y="388" text-anchor="middle" font-size="11" fill="#7F7F7F">HU-14</text>
+<ellipse cx="1000" cy="452" rx="148" ry="26" fill="#ffffff" stroke="#2F5496" stroke-width="1.8"/>
+<text x="1000" y="449" text-anchor="middle" font-size="13" fill="#262626">Consultar listado y detalle</text>
+<text x="1000" y="466" text-anchor="middle" font-size="11" fill="#7F7F7F">HU-15</text>
+<ellipse cx="1000" cy="530" rx="148" ry="26" fill="#ffffff" stroke="#2F5496" stroke-width="1.8"/>
+<text x="1000" y="527" text-anchor="middle" font-size="13" fill="#262626">Ver resultados por encuesta y estudiante</text>
+<text x="1000" y="544" text-anchor="middle" font-size="11" fill="#7F7F7F">HU-20</text>
+<ellipse cx="1000" cy="608" rx="148" ry="26" fill="#ffffff" stroke="#2F5496" stroke-width="1.8"/>
+<text x="1000" y="605" text-anchor="middle" font-size="13" fill="#262626">Ver estadísticas y analítica por grupo</text>
+<text x="1000" y="622" text-anchor="middle" font-size="11" fill="#7F7F7F">HU-21 · HU-23</text>
+<ellipse cx="1000" cy="686" rx="148" ry="26" fill="#ffffff" stroke="#2F5496" stroke-width="1.8"/>
+<text x="1000" y="683" text-anchor="middle" font-size="13" fill="#262626">Consultar el dashboard por estudiante</text>
+<text x="1000" y="700" text-anchor="middle" font-size="11" fill="#7F7F7F">HU-22</text>
+<ellipse cx="1000" cy="764" rx="148" ry="26" fill="#ffffff" stroke="#2F5496" stroke-width="1.8"/>
+<text x="1000" y="761" text-anchor="middle" font-size="13" fill="#262626">Generar resumen de resultados con IA</text>
+<text x="1000" y="778" text-anchor="middle" font-size="11" fill="#7F7F7F">HU-25</text>
+<ellipse cx="1000" cy="842" rx="148" ry="26" fill="#ffffff" stroke="#2F5496" stroke-width="1.8"/>
+<text x="1000" y="839" text-anchor="middle" font-size="13" fill="#262626">Gestionar usuarios, estudiantes y roles</text>
+<text x="1000" y="856" text-anchor="middle" font-size="11" fill="#7F7F7F">HU-08 · HU-09</text>
+<path d="M560,621 L560,643" stroke="#C55A11" stroke-width="1.6" stroke-dasharray="5,3" fill="none" marker-end="url(#abierta)"/>
+<text x="570" y="637" font-size="11.5" fill="#C55A11">«include»</text>
+<path d="M430,271 L430,293" stroke="#C55A11" stroke-width="1.6" stroke-dasharray="5,3" fill="none" marker-end="url(#abierta)"/>
+<text x="440" y="287" font-size="11.5" fill="#C55A11">«extend»</text>
+<path d="M110,334 L110,632" stroke="#1F3864" stroke-width="1.6" fill="none"/>
+<path d="M110,646 L101,632 L119,632 Z" fill="#ffffff" stroke="#1F3864" stroke-width="1.6"/>
+<path d="M1300,556 L1300,988 L30,988 L30,698 L78,698" stroke="#1F3864" stroke-width="1.6" fill="none"/>
+<path d="M92,698 L78,689 L78,707 Z" fill="#ffffff" stroke="#1F3864" stroke-width="1.6"/>
+<g font-size="12" fill="#262626">
+  <text x="60" y="1036" font-size="13" font-weight="700" fill="#2F5496">Leyenda:</text>
+  <line x1="130" y1="1032" x2="170" y2="1032" stroke="#2F5496" stroke-width="1.5"/>
+  <text x="178" y="1036">el actor lo usa</text>
+  <line x1="290" y1="1032" x2="318" y2="1032" stroke="#1F3864" stroke-width="1.6"/>
+  <path d="M332,1032 L318,1024 L318,1040 Z" fill="#ffffff" stroke="#1F3864" stroke-width="1.6"/>
+  <text x="340" y="1036">hereda de Usuario</text>
+  <line x1="470" y1="1032" x2="508" y2="1032" stroke="#C55A11" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#abierta)"/>
+  <text x="516" y="1036">«include»: siempre ocurre · «extend»: ocurre a veces</text>
+  <text x="1340" y="1036" text-anchor="end" font-size="11.5" fill="#595959">Firebase, Microsoft y Gemini aparecen en el diagrama de contexto (01).</text>
+</g>
+</svg>
